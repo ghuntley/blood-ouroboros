@@ -24,24 +24,17 @@ Huge respect to [@mametter](https://github.com/mame/quine-relay) for the origina
 
 ## Docker
 
-A reproducible image with Python 3.12 and **Wasmer `7.6.0`** pre-installed is built automatically via GitHub Actions and published to GHCR:
+A reproducible `Dockerfile` with Python 3.12 and **Wasmer `7.6.0`** pre-installed is included at the repo root:
 
 ```bash
-docker pull ghcr.io/ghuntley/blood-ouroboros:latest
-docker run --rm -p 8764:8764 ghcr.io/ghuntley/blood-ouroboros:latest
+docker build -t blood-ouroboros .
+docker run --rm -p 8764:8764 blood-ouroboros
 ```
 
 Then open [http://127.0.0.1:8764/](http://127.0.0.1:8764/), or inspect the bundled toolchain and relay source:
 
 ```bash
-docker run --rm ghcr.io/ghuntley/blood-ouroboros:latest wasmer --version
-```
-
-Build locally from source:
-
-```bash
-docker build -t blood-ouroboros .
-docker run --rm -p 8764:8764 blood-ouroboros
+docker run --rm blood-ouroboros wasmer --version
 ```
 
 ## Run the Interactive Website Locally
@@ -73,7 +66,6 @@ swift ../tools/mux_mp4.swift out/frames.rgb out/audio.wav \
 
 ```text
 Dockerfile              Reproducible Python 3.12 + Wasmer 7.6.0 container image
-.github/workflows/      Automated Buildx build & push to ghcr.io/ghuntley/blood-ouroboros
 relay/                  9,502-stage full.blood, core.blood, ids546, replay/audit/probes scripts, SHA-256 manifests
 relay/build/            All 5,010 Python stage/wrapper/barrier/guard builder scripts + 89 anchor templates
 relay/drivers/          Offline replay drivers
