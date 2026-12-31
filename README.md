@@ -24,7 +24,7 @@ Huge respect to [@mametter](https://github.com/mame/quine-relay) for the origina
 
 ## Docker
 
-A reproducible `Dockerfile` with Python 3.12 and **Wasmer `7.6.0`** pre-installed is included at the repo root:
+A reproducible `Dockerfile` with Python 3.12, **Wasmer `7.6.0`**, and **all 1,277 Wasm guest runtimes + interpreter tools** (fetched and SHA-256 verified from [GitHub Release `v0.9-9502-runtimes`](https://github.com/ghuntley/blood-ouroboros/releases/tag/v0.9-9502-runtimes)) is included at the repo root:
 
 ```bash
 docker build -t blood-ouroboros .
@@ -75,7 +75,7 @@ web/blood_trailer/      Pure Blood 0.0.24 source for the classic C64 30s preview
 web/tools/              Manifest exporter, COOP/COEP local dev server, Swift AVFoundation MP4 muxer
 ```
 
-*(The full 1,241-module compiled Wasmer Wasm guest archive (`guests/`) is 3.3 GB and is not committed to Git due to repository size limits.)*
+*(The 1,277-module compiled Wasmer Wasm guest archive (`guests/`, 858 MiB zstd) and interpreter tools (`tools/`, 57 MiB zstd) are hosted as [GitHub Release `v0.9-9502-runtimes`](https://github.com/ghuntley/blood-ouroboros/releases/tag/v0.9-9502-runtimes) assets and automatically fetched & verified by both the `Dockerfile` and `labs.ghuntley.com` Nix config.)*
 
 ---
 
