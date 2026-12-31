@@ -13,7 +13,7 @@ A **9,502-language quine relay** — **74×** larger than the previous 128-langu
 A program in **Language 1** (`Blood`) writes a valid program in **Language 2**, which writes a valid program in **Language 3**, chaining through **9,502 distinct programming languages** strictly via `stdout → stdin` inside offline **Wasmer 7.6.0** WebAssembly sandboxes — until the very last language outputs the **exact byte-for-byte original `Blood` file**, looping forever.
 
 - **Languages:** `9,502` distinct languages across `89` groups (`G00–G88`)
-- **Seed Size:** `13.29 MiB` (`relay/full.blood`)
+- **Seed Size:** `12.68 MiB` (`relay/full.blood`)
 - **Runtime:** Offline Wasmer 7.6.0 Wasm guests only
 - **Empirical Saturation:** After sweeping `52,910+` candidate languages, we hit *empirical saturation* — meaning we've essentially exhausted the pool of publicly documented programming languages that meet the project's strict eligibility rules.
 - **Trailers (30s, 100% pure Blood 0.0.24):**

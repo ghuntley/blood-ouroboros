@@ -608,7 +608,7 @@ pub fn render_3d_frame(mut eng: Demo3D, frame: u64, langs: [str]) {
     let total = langs.len()
     let total_s = format_u64_commas(total)
     let lps_10s = (total + 5) / 10
-    let greetz = "   *** BLOOD OUROBOROS // GHUNTLEY.COM ***   PREVIOUS WORLD RECORD 128 QUINES -> $total_s LANGUAGES * EMPIRICAL SATURATION * 13.29 MIB BLOOD * GREETZ: MY 12 YEAR OLD SON WHO IS IN SURGERY RIGHT NOW * RAZOR 1911 * FAIRLIGHT * FUTURE CREW * @MAMETTER * HAPPY NEW YEAR 2027 * MWUAHAHAHAHA ***   "
+    let greetz = "   *** BLOOD OUROBOROS // GHUNTLEY.COM ***   PREVIOUS WORLD RECORD 128 QUINES -> $total_s LANGUAGES * EMPIRICAL SATURATION * 12.68 MIB BLOOD * GREETZ: MY 12 YEAR OLD SON WHO IS IN SURGERY RIGHT NOW * RAZOR 1911 * FAIRLIGHT * FUTURE CREW * @MAMETTER * HAPPY NEW YEAR 2027 * MWUAHAHAHAHA ***   "
 
     // --- SCENE 1 (0:00–0:03, frames 0..179): WAREZ CRACKTRO NFO INTRO ON 3D HORIZON GRID ---
     if (frame < 180) {
@@ -623,7 +623,7 @@ pub fn render_3d_frame(mut eng: Demo3D, frame: u64, langs: [str]) {
         draw_text_center(mut eng, 58, "=== GHUNTLEY.COM ===", 238, 238, 119, 1)
         draw_text_center(mut eng, 78, "PREVIOUS WORLD RECORD 128 QUINES", 170, 255, 238, 1)
         draw_text(mut eng, 38, 94, "PAYLOAD : $total_s LANGUAGES", 255, 119, 119, 1)
-        draw_text(mut eng, 38, 108, "SIZE    : 13.29 MIB BLOOD", 255, 255, 255, 1)
+        draw_text(mut eng, 38, 108, "SIZE    : 12.68 MIB BLOOD", 255, 255, 255, 1)
         draw_text(mut eng, 38, 122, "AUDIO   : 142 BPM MEGA-BASS", 170, 255, 102, 1)
         if (((frame / 8) % 2) == 0) {
             draw_text_center(mut eng, 141, ">>> PRESS PLAY ON PAIN <<<", 255, 255, 255, 1)
@@ -753,7 +753,7 @@ pub fn render_3d_frame(mut eng: Demo3D, frame: u64, langs: [str]) {
         draw_text_shadow(mut eng, 66, "SHA-256 MATCH", 120, 255, 140, 2)
         draw_text_center(mut eng, 92, "100% BYTE-EXACT CLOSURE", 255, 255, 255, 1)
         draw_text_center(mut eng, 108, "$total_s VERIFIED LANGUAGES", 170, 255, 238, 1)
-        draw_text_center(mut eng, 124, "13.29 MIB  |  74X WORLD RECORD", 238, 238, 119, 1)
+        draw_text_center(mut eng, 124, "12.68 MIB  |  74X WORLD RECORD", 238, 238, 119, 1)
 
         draw_sine_scroller(mut eng, frame, greetz)
         return
