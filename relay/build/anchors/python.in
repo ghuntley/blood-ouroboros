@@ -1,0 +1,31 @@
+d='__INSERT_TABLE__'
+a=d.split('X')
+import zlib
+def unpack(s):return zlib.decompress(bytes.fromhex(s))
+b=unpack(a[10])+d.encode()+unpack(a[11])
+import sys
+pal=[bytes.fromhex(c) for c in 'ffc0c0 ffffc0 c0ffc0 c0ffff c0c0ff ffc0ff ff0000 ffff00 00ff00 00ffff 0000ff ff00ff c00000 c0c000 00c000 00c0c0 0000c0 c000c0'.split()]
+r=bytearray()
+h=l=0
+def op(t,n=1):
+ global h,l
+ r.extend(pal[h+l*6]*n)
+ h=(h+t//3)%6
+ l=(l+t)%3
+v=0
+for i,c in enumerate(b):
+ x=abs(c-v)
+ if x:
+  if x>20:
+   op(1,x//7)
+   op(1,7)
+   op(5)
+   if x%7:op(1,x%7);op(3)
+  else:op(1,x)
+  if i:op(3 if c>v else 4)
+ op(12)
+ op(17)
+ v=c
+w=len(r)//3+4
+z=pal[h+l*6]
+sys.stdout.buffer.write(b'P6\n%d 3\n255\n'%w+r+z*4+bytes(3*(w-1))+z+bytes(3*(w-6))+z*6)

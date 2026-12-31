@@ -1,0 +1,293 @@
+public class Main {
+  public static void main(String[] args) {
+    String D = "__INSERT_TABLE__";
+    int dlen_s = D.length();
+    int[1d] p2 = new int[[0:40]];
+    int[1d] clord = new int[[0:18]];
+    int[1d] lbase = new int[[0:28]];
+    int[1d] lex = new int[[0:28]];
+    int[1d] dbase = new int[[0:29]];
+    int[1d] dex = new int[[0:29]];
+    int[1d] hcnt = new int[[0:15]];
+    int[1d] hnext = new int[[0:15]];
+    int[1d] hlens = new int[[0:319]];
+    int[1d] lsym = new int[[0:65535]];
+    int[1d] llen = new int[[0:65535]];
+    int[1d] dsym = new int[[0:65535]];
+    int[1d] dlent = new int[[0:65535]];
+    int[1d] clsym = new int[[0:127]];
+    int[1d] cllen = new int[[0:127]];
+    int[1d] outb = new int[[0:32767]];
+
+    String clstr = "16171800080709061005110412031302140115";
+    String lbstr = "00030004000500060007000800090010001100130015001700190023002700310035004300510059006700830099011501310163019502270258";
+    String lestr = "00000000111122223333444455550";
+    String dbstr = "000010000200003000040000500007000090001300017000250003300049000650009700129001930025700385005130076901025015370204903073040970614508193122891638524577";
+    String destr = "0000112233445566778899AABBCCDD";
+
+    int i = 0; int v = 1;
+    while (i <= 39) { p2[i] = v; v = v * 2; i = i + 1; }
+    i = 0;
+    while (i < 19) {
+      clord[i] = (clstr.charAt(i * 2) - '0') * 10 + (clstr.charAt(i * 2 + 1) - '0');
+      i = i + 1;
+    }
+    i = 0;
+    while (i < 29) {
+      lbase[i] = (lbstr.charAt(i*4) - '0')*1000 + (lbstr.charAt(i*4+1) - '0')*100 + (lbstr.charAt(i*4+2) - '0')*10 + (lbstr.charAt(i*4+3) - '0');
+      lex[i] = lestr.charAt(i) - '0';
+      i = i + 1;
+    }
+    i = 0;
+    while (i < 30) {
+      dbase[i] = (dbstr.charAt(i*5) - '0')*10000 + (dbstr.charAt(i*5+1) - '0')*1000 + (dbstr.charAt(i*5+2) - '0')*100 + (dbstr.charAt(i*5+3) - '0')*10 + (dbstr.charAt(i*5+4) - '0');
+      int c = destr.charAt(i);
+      if (c >= 'A') { dex[i] = c - 'A' + 10; } else { dex[i] = c - '0'; }
+      i = i + 1;
+    }
+
+    
+    int pass_i = 0;
+    while (pass_i < 2) {
+      int target = 142;
+      if (pass_i == 1) {
+        System.out.print(D);
+        target = 143;
+      }
+      int sp = 0; int sidx = 0;
+      while (sidx < target) {
+        while (sp < dlen_s && D.charAt(sp) != 'X') { sp = sp + 1; }
+        sp = sp + 1; sidx = sidx + 1;
+      }
+      int dp = sp + 4; int bb = 0; int bc = 0; int op = 0; int bfinal = 0;
+    int bits = 0; int val = 0; int sym = 0; int n = 0; int btype = 0;
+    int nb = 0; int b = 0; int c1 = 0; int c2 = 0; int n1 = 0; int n2 = 0; int bv = 0;
+    while (bfinal == 0) {
+      while (bc < 3) {
+        c1 = D.charAt(dp); c2 = D.charAt(dp + 1); dp = dp + 2;
+        if (c1 >= 'a') { n1 = c1 - 'a' + 10; } else { n1 = c1 - '0'; }
+        if (c2 >= 'a') { n2 = c2 - 'a' + 10; } else { n2 = c2 - '0'; }
+        bv = n1 * 16 + n2;
+        bb = bb + bv * p2[bc];
+        bc = bc + 8;
+      }
+      bfinal = bb % 2; bb = bb / 2; bc = bc - 1;
+      btype = bb % 4; bb = bb / 4; bc = bc - 2;
+      if (btype == 0) {
+        int drop = bc % 8;
+        if (drop > 0) { bb = bb / p2[drop]; bc = bc - drop; }
+        while (bc < 16) {
+          c1 = D.charAt(dp); c2 = D.charAt(dp + 1); dp = dp + 2;
+          if (c1 >= 'a') { n1 = c1 - 'a' + 10; } else { n1 = c1 - '0'; }
+          if (c2 >= 'a') { n2 = c2 - 'a' + 10; } else { n2 = c2 - '0'; }
+          bb = bb + (n1 * 16 + n2) * p2[bc];
+          bc = bc + 8;
+        }
+        int slen = bb % 65536;
+        dp = dp + 4; bb = 0; bc = 0;
+        i = 0;
+        while (i < slen) {
+          c1 = D.charAt(dp); c2 = D.charAt(dp + 1); dp = dp + 2;
+          if (c1 >= 'a') { n1 = c1 - 'a' + 10; } else { n1 = c1 - '0'; }
+          if (c2 >= 'a') { n2 = c2 - 'a' + 10; } else { n2 = c2 - '0'; }
+          int bv0 = n1 * 16 + n2; outb[op % 32768] = bv0; System.out.print((char)(bv0)); op = op + 1; i = i + 1;
+        }
+      } else {
+        int hlit = 288; int hdist = 32; int lmax = 0; int dmax = 0;
+        if (btype == 1) {
+          i = 0;
+          while (i <= 143) { hlens[i] = 8; i = i + 1; }
+          while (i <= 255) { hlens[i] = 9; i = i + 1; }
+          while (i <= 279) { hlens[i] = 7; i = i + 1; }
+          while (i <= 287) { hlens[i] = 8; i = i + 1; }
+          i = 0;
+          while (i < 32) { hlens[288 + i] = 5; i = i + 1; }
+        } else {
+          while (bc < 14) {
+            c1 = D.charAt(dp); c2 = D.charAt(dp + 1); dp = dp + 2;
+            if (c1 >= 'a') { n1 = c1 - 'a' + 10; } else { n1 = c1 - '0'; }
+            if (c2 >= 'a') { n2 = c2 - 'a' + 10; } else { n2 = c2 - '0'; }
+            bb = bb + (n1 * 16 + n2) * p2[bc]; bc = bc + 8;
+          }
+          hlit = (bb % 32) + 257; bb = bb / 32;
+          hdist = (bb % 32) + 1; bb = bb / 32;
+          int hclen = (bb % 16) + 4; bb = bb / 16;
+          bc = bc - 14;
+          i = 0;
+          while (i < 19) { hlens[i] = 0; i = i + 1; }
+          i = 0;
+          while (i < hclen) {
+            while (bc < 3) {
+              c1 = D.charAt(dp); c2 = D.charAt(dp + 1); dp = dp + 2;
+              if (c1 >= 'a') { n1 = c1 - 'a' + 10; } else { n1 = c1 - '0'; }
+              if (c2 >= 'a') { n2 = c2 - 'a' + 10; } else { n2 = c2 - '0'; }
+              bb = bb + (n1 * 16 + n2) * p2[bc]; bc = bc + 8;
+            }
+            hlens[clord[i]] = bb % 8; bb = bb / 8; bc = bc - 3;
+            i = i + 1;
+          }
+          // Build CL table (7-bit LUT: size 128)
+          i = 0; while (i <= 7) { hcnt[i] = 0; i = i + 1; }
+          i = 0; while (i < 19) { int ln = hlens[i]; if (ln > 0) { hcnt[ln] = hcnt[ln] + 1; } i = i + 1; }
+          int code = 0; hnext[0] = 0;
+          i = 1; while (i <= 7) { code = (code + hcnt[i - 1]) * 2; hnext[i] = code; i = i + 1; }
+          i = 0; while (i < 128) { cllen[i] = 0; i = i + 1; }
+          i = 0;
+          while (i < 19) {
+            int ln = hlens[i];
+            if (ln > 0) {
+              int c = hnext[ln]; hnext[ln] = c + 1;
+              int rev = 0; int k = 0; int tc = c;
+              while (k < ln) { rev = rev * 2 + (tc % 2); tc = tc / 2; k = k + 1; }
+              int step = p2[ln];
+              int idx = rev;
+              while (idx < 128) { clsym[idx] = i; cllen[idx] = ln; idx = idx + step; }
+            }
+            i = i + 1;
+          }
+          int total = hlit + hdist;
+          i = 0;
+          while (i < total) {
+            while (bc < 7) {
+              if (dp + 1 < dlen_s) {
+                c1 = D.charAt(dp); c2 = D.charAt(dp + 1); dp = dp + 2;
+                if (c1 >= 'a') { n1 = c1 - 'a' + 10; } else { n1 = c1 - '0'; }
+                if (c2 >= 'a') { n2 = c2 - 'a' + 10; } else { n2 = c2 - '0'; }
+                bb = bb + (n1 * 16 + n2) * p2[bc];
+              }
+              bc = bc + 8;
+            }
+            int idx = bb % 128;
+            int s = clsym[idx]; int ln = cllen[idx];
+            bb = bb / p2[ln]; bc = bc - ln;
+            if (s < 16) {
+              hlens[i] = s; i = i + 1;
+            } else {
+              int rep = 0; int rval = 0; int rbits = 2; int rbase = 3;
+              if (s == 16) { rval = hlens[i - 1]; }
+              else if (s == 17) { rbits = 3; rbase = 3; }
+              else { rbits = 7; rbase = 11; }
+              while (bc < rbits) {
+                c1 = D.charAt(dp); c2 = D.charAt(dp + 1); dp = dp + 2;
+                if (c1 >= 'a') { n1 = c1 - 'a' + 10; } else { n1 = c1 - '0'; }
+                if (c2 >= 'a') { n2 = c2 - 'a' + 10; } else { n2 = c2 - '0'; }
+                bb = bb + (n1 * 16 + n2) * p2[bc]; bc = bc + 8;
+              }
+              rep = (bb % p2[rbits]) + rbase;
+              bb = bb / p2[rbits]; bc = bc - rbits;
+              int j = 0; while (j < rep) { hlens[i] = rval; i = i + 1; j = j + 1; }
+            }
+          }
+        }
+        // Build Lit/Len LUT (up to maxbits <= 15, size 32768)
+        i = 0; while (i <= 15) { hcnt[i] = 0; i = i + 1; }
+        i = 0; while (i < hlit) { int ln = hlens[i]; if (ln > 0) { hcnt[ln] = hcnt[ln] + 1; if (ln > lmax) { lmax = ln; } } i = i + 1; }
+        int lmask = p2[lmax];
+        int code = 0; hnext[0] = 0;
+        i = 1; while (i <= lmax) { code = (code + hcnt[i - 1]) * 2; hnext[i] = code; i = i + 1; }
+        i = 0;
+        while (i < hlit) {
+          int ln = hlens[i];
+          if (ln > 0) {
+            int c = hnext[ln]; hnext[ln] = c + 1;
+            int rev = 0; int k = 0; int tc = c;
+            while (k < ln) { rev = rev * 2 + (tc % 2); tc = tc / 2; k = k + 1; }
+            int step = p2[ln]; int idx = rev;
+            while (idx < lmask) { lsym[idx] = i; llen[idx] = ln; idx = idx + step; }
+          }
+          i = i + 1;
+        }
+        // Build Dist LUT
+        i = 0; while (i <= 15) { hcnt[i] = 0; i = i + 1; }
+        i = 0; while (i < hdist) { int ln = hlens[hlit + i]; if (ln > 0) { hcnt[ln] = hcnt[ln] + 1; if (ln > dmax) { dmax = ln; } } i = i + 1; }
+        if (dmax == 0) { dmax = 1; }
+        int dmask = p2[dmax];
+        code = 0; hnext[0] = 0;
+        i = 1; while (i <= dmax) { code = (code + hcnt[i - 1]) * 2; hnext[i] = code; i = i + 1; }
+        i = 0;
+        while (i < hdist) {
+          int ln = hlens[hlit + i];
+          if (ln > 0) {
+            int c = hnext[ln]; hnext[ln] = c + 1;
+            int rev = 0; int k = 0; int tc = c;
+            while (k < ln) { rev = rev * 2 + (tc % 2); tc = tc / 2; k = k + 1; }
+            int step = p2[ln]; int idx = rev;
+            while (idx < dmask) { dsym[idx] = i; dlent[idx] = ln; idx = idx + step; }
+          }
+          i = i + 1;
+        }
+        // Decode loop
+        int done = 0;
+        while (done == 0) {
+          while (bc < lmax) {
+            if (dp + 1 < dlen_s) {
+              c1 = D.charAt(dp); c2 = D.charAt(dp + 1); dp = dp + 2;
+              if (c1 >= 'a') { n1 = c1 - 'a' + 10; } else { n1 = c1 - '0'; }
+              if (c2 >= 'a') { n2 = c2 - 'a' + 10; } else { n2 = c2 - '0'; }
+              bb = bb + (n1 * 16 + n2) * p2[bc];
+            }
+            bc = bc + 8;
+          }
+          int idx = bb % lmask;
+          sym = lsym[idx]; int ln = llen[idx];
+          bb = bb / p2[ln]; bc = bc - ln;
+          if (sym < 256) {
+            outb[op % 32768] = sym; System.out.print((char)(sym)); op = op + 1;
+          } else if (sym == 256) {
+            done = 1;
+          } else {
+            int li = sym - 257;
+            int eb = lex[li];
+            if (eb > 0) {
+              while (bc < eb) {
+                if (dp + 1 < dlen_s) {
+                  c1 = D.charAt(dp); c2 = D.charAt(dp + 1); dp = dp + 2;
+                  if (c1 >= 'a') { n1 = c1 - 'a' + 10; } else { n1 = c1 - '0'; }
+                  if (c2 >= 'a') { n2 = c2 - 'a' + 10; } else { n2 = c2 - '0'; }
+                  bb = bb + (n1 * 16 + n2) * p2[bc];
+                }
+                bc = bc + 8;
+              }
+              val = bb % p2[eb]; bb = bb / p2[eb]; bc = bc - eb;
+            } else { val = 0; }
+            int mlen = lbase[li] + val;
+            while (bc < dmax) {
+              if (dp + 1 < dlen_s) {
+                c1 = D.charAt(dp); c2 = D.charAt(dp + 1); dp = dp + 2;
+                if (c1 >= 'a') { n1 = c1 - 'a' + 10; } else { n1 = c1 - '0'; }
+                if (c2 >= 'a') { n2 = c2 - 'a' + 10; } else { n2 = c2 - '0'; }
+                bb = bb + (n1 * 16 + n2) * p2[bc];
+              }
+              bc = bc + 8;
+            }
+            int didx = bb % dmask;
+            int ds = dsym[didx]; int dln = dlent[didx];
+            bb = bb / p2[dln]; bc = bc - dln;
+            int deb = dex[ds];
+            if (deb > 0) {
+              while (bc < deb) {
+                if (dp + 1 < dlen_s) {
+                  c1 = D.charAt(dp); c2 = D.charAt(dp + 1); dp = dp + 2;
+                  if (c1 >= 'a') { n1 = c1 - 'a' + 10; } else { n1 = c1 - '0'; }
+                  if (c2 >= 'a') { n2 = c2 - 'a' + 10; } else { n2 = c2 - '0'; }
+                  bb = bb + (n1 * 16 + n2) * p2[bc];
+                }
+                bc = bc + 8;
+              }
+              val = bb % p2[deb]; bb = bb / p2[deb]; bc = bc - deb;
+            } else { val = 0; }
+            int mdist = dbase[ds] + val;
+            int k = 0;
+            while (k < mlen) {
+              int bv0 = outb[(op - mdist) % 32768]; outb[op % 32768] = bv0; System.out.print((char)(bv0)); op = op + 1; k = k + 1;
+            }
+          }
+        }
+      }
+    }
+    
+
+      pass_i = pass_i + 1;
+    }
+  }
+}

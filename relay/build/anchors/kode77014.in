@@ -1,0 +1,324 @@
+POW2 = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536]
+CLORD = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]
+LBASE = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258]
+LEX = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0]
+DBASE = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577]
+DEX = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13]
+
+mkarr = (n) ->
+  a = []
+  i = 0
+  while i < n
+    a.push(0)
+    i += 1
+  return a
+
+CHRS = mkarr(128)
+ci = 0
+while ci < 128
+  CHRS[ci] = String.fromCharCode(ci)
+  ci += 1
+
+mkarr = (n) ->
+  a = []
+  i = 0
+  while i < n
+    a.push(0)
+    i += 1
+  a
+
+HX = "0123456789abcdef"
+hval = (ch) ->
+  c = ch.charCodeAt(0)
+  if c >= 48 and c <= 57 then return c - 48 else return c - 87
+
+idiv = (a, b) -> return Math.floor(a / b)
+
+find_slot = (D, target) ->
+  p = 0
+  idx = 0
+  while idx < target
+    if D[p] == "X"
+      idx += 1
+    p += 1
+  return p
+
+build_tree = (lens, n, tsym, tlen) ->
+  cnt = mkarr(16)
+  nxt = mkarr(16)
+  i = 0
+  maxb = 1
+  while i < n
+    ln = lens[i]
+    if ln > 0
+      cnt[ln] += 1
+      if ln > maxb
+        maxb = ln
+    i += 1
+  code = 0
+  b = 1
+  while b < 16
+    code = (code + cnt[b - 1]) * 2
+    nxt[b] = code
+    b += 1
+  sz = POW2[maxb]
+  s = 0
+  while s < n
+    ln = lens[s]
+    if ln > 0
+      c = nxt[ln]
+      nxt[ln] = c + 1
+      rev = 0
+      tc = c
+      k = 0
+      while k < ln
+        rev = rev * 2 + (tc % 2)
+        tc = idiv(tc, 2)
+        k += 1
+      stp = POW2[ln]
+      idx = rev
+      while idx < sz
+        tsym[idx] = s
+        tlen[idx] = ln
+        idx += stp
+    s += 1
+  return [sz, maxb]
+
+inflate_slot = (D, sp) ->
+  dp = sp + 4
+  dlen = D.length
+  bb = 0
+  bc = 0
+  WIN = mkarr(32768)
+  wp = 0
+  obuf = ""
+  bfinal = 0
+  CLSYMS = mkarr(128)
+  CLLENS = mkarr(128)
+  LSYMS = mkarr(32768)
+  LLENS = mkarr(32768)
+  DSYMS = mkarr(32768)
+  DLENS = mkarr(32768)
+  clh = mkarr(19)
+  hlens = mkarr(320)
+  hl = mkarr(288)
+  dl = mkarr(32)
+  while bfinal == 0
+    while bc < 3
+      bv = hval(D[dp]) * 16 + hval(D[dp + 1])
+      dp += 2
+      bb += bv * POW2[bc]
+      bc += 8
+    bfinal = bb % 2
+    btype = idiv(bb, 2) % 4
+    bb = idiv(bb, 8)
+    bc -= 3
+    if btype == 0
+      drop = bc % 8
+      if drop > 0
+        bb = idiv(bb, POW2[drop])
+        bc -= drop
+      while bc < 16
+        bv = hval(D[dp]) * 16 + hval(D[dp + 1])
+        dp += 2
+        bb += bv * POW2[bc]
+        bc += 8
+      slen = bb % 65536
+      dp += 4
+      bb = 0
+      bc = 0
+      k = 0
+      while k < slen
+        b = hval(D[dp]) * 16 + hval(D[dp + 1])
+        dp += 2
+        obuf += CHRS[b]
+        if obuf.length >= 4096
+          process.stdout.write(obuf)
+          obuf = ""
+        WIN[wp % 32768] = b
+        wp += 1
+        k += 1
+    else
+      hlit = 288
+      hdist = 32
+      if btype == 1
+        i = 0
+        while i < 144
+          hlens[i] = 8
+          i += 1
+        while i < 256
+          hlens[i] = 9
+          i += 1
+        while i < 280
+          hlens[i] = 7
+          i += 1
+        while i < 288
+          hlens[i] = 8
+          i += 1
+        i = 0
+        while i < 32
+          hlens[288 + i] = 5
+          i += 1
+      else
+        while bc < 14
+          bv = hval(D[dp]) * 16 + hval(D[dp + 1])
+          dp += 2
+          bb += bv * POW2[bc]
+          bc += 8
+        hlit = (bb % 32) + 257
+        hdist = (idiv(bb, 32) % 32) + 1
+        hclen = (idiv(bb, 1024) % 16) + 4
+        bb = idiv(bb, 16384)
+        bc -= 14
+        i = 0
+        while i < 19
+          clh[i] = 0
+          i += 1
+        i = 0
+        while i < hclen
+          while bc < 3
+            bv = hval(D[dp]) * 16 + hval(D[dp + 1])
+            dp += 2
+            bb += bv * POW2[bc]
+            bc += 8
+          clh[CLORD[i]] = bb % 8
+          bb = idiv(bb, 8)
+          bc -= 3
+          i += 1
+        cr = build_tree(clh, 19, CLSYMS, CLLENS)
+        cmask = cr[0]
+        cmax = cr[1]
+        hi = 0
+        total = hlit + hdist
+        while hi < total
+          while bc < cmax
+            if dp + 1 < dlen and D[dp] != "X"
+              bv = hval(D[dp]) * 16 + hval(D[dp + 1])
+              dp += 2
+              bb += bv * POW2[bc]
+            bc += 8
+          idx = bb % cmask
+          s = CLSYMS[idx]
+          ln = CLLENS[idx]
+          bb = idiv(bb, POW2[ln])
+          bc -= ln
+          if s < 16
+            hlens[hi] = s
+            hi += 1
+          else
+            rval = 0
+            rb = 7
+            rbase = 11
+            if s == 16
+              rval = hlens[hi - 1]
+              rb = 2
+              rbase = 3
+            else if s == 17
+              rval = 0
+              rb = 3
+              rbase = 3
+            while bc < rb
+              bv = hval(D[dp]) * 16 + hval(D[dp + 1])
+              dp += 2
+              bb += bv * POW2[bc]
+              bc += 8
+            rep = (bb % POW2[rb]) + rbase
+            bb = idiv(bb, POW2[rb])
+            bc -= rb
+            k = 0
+            while k < rep
+              hlens[hi] = rval
+              hi += 1
+              k += 1
+      i = 0
+      while i < hlit
+        hl[i] = hlens[i]
+        i += 1
+      lr = build_tree(hl, hlit, LSYMS, LLENS)
+      lmask = lr[0]
+      lmax = lr[1]
+      i = 0
+      while i < hdist
+        dl[i] = hlens[hlit + i]
+        i += 1
+      dr = build_tree(dl, hdist, DSYMS, DLENS)
+      dmask = dr[0]
+      dmax = dr[1]
+      done = 0
+      while done == 0
+        while bc < lmax
+          if dp + 1 < dlen and D[dp] != "X"
+            bv = hval(D[dp]) * 16 + hval(D[dp + 1])
+            dp += 2
+            bb += bv * POW2[bc]
+          bc += 8
+        idx = bb % lmask
+        sym = LSYMS[idx]
+        ln = LLENS[idx]
+        bb = idiv(bb, POW2[ln])
+        bc -= ln
+        if sym < 256
+          obuf += CHRS[sym]
+          if obuf.length >= 4096
+            process.stdout.write(obuf)
+            obuf = ""
+          WIN[wp % 32768] = sym
+          wp += 1
+        else if sym == 256
+          done = 1
+        else
+          li = sym - 257
+          eb = LEX[li]
+          val = 0
+          if eb > 0
+            while bc < eb
+              if dp + 1 < dlen and D[dp] != "X"
+                bv = hval(D[dp]) * 16 + hval(D[dp + 1])
+                dp += 2
+                bb += bv * POW2[bc]
+              bc += 8
+            val = bb % POW2[eb]
+            bb = idiv(bb, POW2[eb])
+            bc -= eb
+          mlen = LBASE[li] + val
+          while bc < dmax
+            if dp + 1 < dlen and D[dp] != "X"
+              bv = hval(D[dp]) * 16 + hval(D[dp + 1])
+              dp += 2
+              bb += bv * POW2[bc]
+            bc += 8
+          didx = bb % dmask
+          ds = DSYMS[didx]
+          dln = DLENS[didx]
+          bb = idiv(bb, POW2[dln])
+          bc -= dln
+          deb = DEX[ds]
+          val = 0
+          if deb > 0
+            while bc < deb
+              if dp + 1 < dlen and D[dp] != "X"
+                bv = hval(D[dp]) * 16 + hval(D[dp + 1])
+                dp += 2
+                bb += bv * POW2[bc]
+              bc += 8
+            val = bb % POW2[deb]
+            bb = idiv(bb, POW2[deb])
+            bc -= deb
+          mdist = DBASE[ds] + val
+          k = 0
+          while k < mlen
+            b = WIN[(wp - mdist) % 32768]
+            obuf += CHRS[b]
+            if obuf.length >= 4096
+              process.stdout.write(obuf)
+              obuf = ""
+            WIN[wp % 32768] = b
+            wp += 1
+            k += 1
+  if obuf.length > 0
+    process.stdout.write(obuf)
+
+D = "__INSERT_TABLE__"
+inflate_slot(D, find_slot(D, 78))
+process.stdout.write(D)
+inflate_slot(D, find_slot(D, 79))

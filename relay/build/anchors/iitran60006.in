@@ -1,0 +1,396 @@
+CHARACTER D = '__INSERT_TABLE__'
+CHARACTER ASCII = ' !"#$%&''()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~'
+CHARACTER HC
+INTEGER WIN(32768), P2(25)
+INTEGER LBITS(29), LBASE(29), DBITS(30), DBASE(30), CLORD(19)
+INTEGER LCNT(16), LOFF(16), LSYM(288)
+INTEGER DCNT(16), DOFF(16), DSYM(32)
+INTEGER CCNT(16), COFF(16), CSYM(19)
+INTEGER LENS(320)
+INTEGER WPOS = 0, BITBUF = 0, BITCNT = 0, HP = 1, DLEN = 0
+INTEGER BN, BLN, BDN, BCN, EB, ISP, Z
+INTEGER P, IDX, K, LEN, SYM, DIST, REP, VAL, BFINAL, BTYPE, NLIT, NDIST, NCLEN, NA, NB
+
+PROCEDURE HVAL()
+  IF HC = '0' THEN RETURN 0
+  IF HC = '1' THEN RETURN 1
+  IF HC = '2' THEN RETURN 2
+  IF HC = '3' THEN RETURN 3
+  IF HC = '4' THEN RETURN 4
+  IF HC = '5' THEN RETURN 5
+  IF HC = '6' THEN RETURN 6
+  IF HC = '7' THEN RETURN 7
+  IF HC = '8' THEN RETURN 8
+  IF HC = '9' THEN RETURN 9
+  IF HC = 'a' THEN RETURN 10
+  IF HC = 'b' THEN RETURN 11
+  IF HC = 'c' THEN RETURN 12
+  IF HC = 'd' THEN RETURN 13
+  IF HC = 'e' THEN RETURN 14
+  IF HC = 'f' THEN RETURN 15
+  IF HC = 'A' THEN RETURN 10
+  IF HC = 'B' THEN RETURN 11
+  IF HC = 'C' THEN RETURN 12
+  IF HC = 'D' THEN RETURN 13
+  IF HC = 'E' THEN RETURN 14
+  IF HC = 'F' THEN RETURN 15
+  RETURN 0
+END
+
+PROCEDURE NBYTE()
+  HC = SUBSTR(D, HP, 1)
+  NA = HVAL()
+  HP = HP + 1
+  HC = SUBSTR(D, HP, 1)
+  NB = HVAL()
+  HP = HP + 1
+  RETURN NA * 16 + NB
+END
+
+PROCEDURE BITS(N)
+  INTEGER M, V, BI
+  DO BI = 1 TO 10
+    IF BITCNT >= N THEN
+      M = P2(N + 1)
+      V = BITBUF - (BITBUF / M) * M
+      BITBUF = BITBUF / M
+      BITCNT = BITCNT - N
+      RETURN V
+    END
+    BITBUF = BITBUF + NBYTE() * P2(BITCNT + 1)
+    BITCNT = BITCNT + 8
+  END
+  RETURN 0
+END
+
+PROCEDURE BUILDL(N)
+  INTEGER I, SUM, L
+  DO I = 1 TO 16
+    LCNT(I) = 0
+  END
+  DO I = 1 TO N
+    LCNT(LENS(I) + 1) = LCNT(LENS(I) + 1) + 1
+  END
+  LCNT(1) = 0
+  SUM = 0
+  DO L = 1 TO 15
+    LOFF(L + 1) = SUM
+    SUM = SUM + LCNT(L + 1)
+  END
+  DO I = 1 TO N
+    L = LENS(I)
+    IF L > 0 THEN
+      LSYM(LOFF(L + 1) + 1) = I - 1
+      LOFF(L + 1) = LOFF(L + 1) + 1
+    END
+  END
+END
+
+PROCEDURE BUILDD(N)
+  INTEGER I, SUM, L
+  DO I = 1 TO 16
+    DCNT(I) = 0
+  END
+  DO I = 1 TO N
+    DCNT(LENS(I) + 1) = DCNT(LENS(I) + 1) + 1
+  END
+  DCNT(1) = 0
+  SUM = 0
+  DO L = 1 TO 15
+    DOFF(L + 1) = SUM
+    SUM = SUM + DCNT(L + 1)
+  END
+  DO I = 1 TO N
+    L = LENS(I)
+    IF L > 0 THEN
+      DSYM(DOFF(L + 1) + 1) = I - 1
+      DOFF(L + 1) = DOFF(L + 1) + 1
+    END
+  END
+END
+
+PROCEDURE BUILDC(N)
+  INTEGER I, SUM, L
+  DO I = 1 TO 16
+    CCNT(I) = 0
+  END
+  DO I = 1 TO N
+    CCNT(LENS(I) + 1) = CCNT(LENS(I) + 1) + 1
+  END
+  CCNT(1) = 0
+  SUM = 0
+  DO L = 1 TO 15
+    COFF(L + 1) = SUM
+    SUM = SUM + CCNT(L + 1)
+  END
+  DO I = 1 TO N
+    L = LENS(I)
+    IF L > 0 THEN
+      CSYM(COFF(L + 1) + 1) = I - 1
+      COFF(L + 1) = COFF(L + 1) + 1
+    END
+  END
+END
+
+PROCEDURE DECL()
+  INTEGER CODE = 0, FIRST = 0, IX = 0, L, C
+  DO L = 1 TO 15
+    CODE = CODE + BITS(1)
+    C = LCNT(L + 1)
+    IF CODE < FIRST + C THEN RETURN LSYM(IX + CODE - FIRST + 1)
+    IX = IX + C
+    FIRST = (FIRST + C) * 2
+    CODE = CODE * 2
+  END
+  RETURN 0
+END
+
+PROCEDURE DECD()
+  INTEGER CODE = 0, FIRST = 0, IX = 0, L, C
+  DO L = 1 TO 15
+    CODE = CODE + BITS(1)
+    C = DCNT(L + 1)
+    IF CODE < FIRST + C THEN RETURN DSYM(IX + CODE - FIRST + 1)
+    IX = IX + C
+    FIRST = (FIRST + C) * 2
+    CODE = CODE * 2
+  END
+  RETURN 0
+END
+
+PROCEDURE DECC()
+  INTEGER CODE = 0, FIRST = 0, IX = 0, L, C
+  DO L = 1 TO 15
+    CODE = CODE + BITS(1)
+    C = CCNT(L + 1)
+    IF CODE < FIRST + C THEN RETURN CSYM(IX + CODE - FIRST + 1)
+    IX = IX + C
+    FIRST = (FIRST + C) * 2
+    CODE = CODE * 2
+  END
+  RETURN 0
+END
+
+PROCEDURE EMITB(B)
+  INTEGER IDX2
+  IF B = 10 THEN
+    PRINTLN ''
+  ELSE
+    IF B = 9 THEN
+      PRINT '	'
+    ELSE
+      IF B >= 32 THEN
+        IF B <= 126 THEN
+          PRINT SUBSTR(ASCII, B - 31, 1)
+        END
+      END
+    END
+  END
+  IDX2 = WPOS - (WPOS / 32768) * 32768 + 1
+  WIN(IDX2) = B
+  WPOS = WPOS + 1
+END
+
+PROCEDURE INITTBLS()
+  INTEGER I, V
+  V = 1
+  DO I = 1 TO 24
+    P2(I) = V
+    V = V * 2
+  END
+  V = 3
+  DO I = 0 TO 28
+    LBASE(I + 1) = V
+    IF I < 8 THEN
+      LBITS(I + 1) = 0
+    ELSE
+      IF I = 28 THEN
+        LBITS(I + 1) = 0
+        LBASE(I + 1) = 258
+      ELSE
+        LBITS(I + 1) = (I - 4) / 4
+      END
+    END
+    IF I < 28 THEN V = V + P2(LBITS(I + 1) + 1)
+  END
+  V = 1
+  DO I = 0 TO 29
+    DBASE(I + 1) = V
+    IF I < 4 THEN
+      DBITS(I + 1) = 0
+    ELSE
+      DBITS(I + 1) = (I - 2) / 2
+    END
+    V = V + P2(DBITS(I + 1) + 1)
+  END
+  CLORD(1)=16
+  CLORD(2)=17
+  CLORD(3)=18
+  CLORD(4)=0
+  CLORD(5)=8
+  CLORD(6)=7
+  CLORD(7)=9
+  CLORD(8)=6
+  CLORD(9)=10
+  CLORD(10)=5
+  CLORD(11)=11
+  CLORD(12)=4
+  CLORD(13)=12
+  CLORD(14)=3
+  CLORD(15)=13
+  CLORD(16)=2
+  CLORD(17)=14
+  CLORD(18)=1
+  CLORD(19)=15
+END
+
+PROCEDURE DECBLK()
+  INTEGER DK, DJ, WIDX, S2, L2, D2
+  DO DK = 1 TO 20000000
+    SYM = DECL()
+    IF SYM = 256 THEN RETURN 0
+    IF SYM < 256 THEN
+      Z = EMITB(SYM)
+    ELSE
+      SYM = SYM - 257
+      L2 = LBASE(SYM + 1) + BITS(LBITS(SYM + 1))
+      S2 = DECD()
+      D2 = DBASE(S2 + 1) + BITS(DBITS(S2 + 1))
+      DO DJ = 1 TO L2
+        WIDX = (WPOS - D2 + 32768)
+        WIDX = WIDX - (WIDX / 32768) * 32768 + 1
+        Z = EMITB(WIN(WIDX))
+      END
+    END
+  END
+  RETURN 0
+END
+
+PROCEDURE READCLENS(TOT)
+  INTEGER I = 1, RI, RJ
+  DO RI = 1 TO 20000000
+    IF I > TOT THEN RETURN 0
+    SYM = DECC()
+    IF SYM < 16 THEN
+      LENS(I) = SYM
+      I = I + 1
+    ELSE
+      IF SYM = 16 THEN
+        REP = 3 + BITS(2)
+        VAL = LENS(I - 1)
+      ELSE
+        IF SYM = 17 THEN
+          REP = 3 + BITS(3)
+          VAL = 0
+        ELSE
+          REP = 11 + BITS(7)
+          VAL = 0
+        END
+      END
+      DO RJ = 1 TO REP
+        LENS(I) = VAL
+        I = I + 1
+      END
+    END
+  END
+  RETURN 0
+END
+
+PROCEDURE INFLATESLOT(SP)
+  INTEGER BK, I, L2
+  HP = SP
+  BITBUF = 0
+  BITCNT = 0
+  WPOS = 0
+  Z = NBYTE()
+  Z = NBYTE()
+  DO BK = 1 TO 100000
+    BFINAL = BITS(1)
+    BTYPE = BITS(2)
+    IF BTYPE = 0 THEN
+      BITCNT = 0
+      BITBUF = 0
+      L2 = NBYTE() + NBYTE() * 256
+      Z = NBYTE()
+      Z = NBYTE()
+      DO I = 1 TO L2
+        Z = EMITB(NBYTE())
+      END
+    ELSE
+      IF BTYPE = 1 THEN
+        DO I = 1 TO 144
+          LENS(I) = 8
+        END
+        DO I = 145 TO 256
+          LENS(I) = 9
+        END
+        DO I = 257 TO 280
+          LENS(I) = 7
+        END
+        DO I = 281 TO 288
+          LENS(I) = 8
+        END
+        Z = BUILDL(288)
+        DO I = 1 TO 32
+          LENS(I) = 5
+        END
+        Z = BUILDD(32)
+      ELSE
+        NLIT = BITS(5) + 257
+        NDIST = BITS(5) + 1
+        NCLEN = BITS(4) + 4
+        DO I = 1 TO 19
+          LENS(I) = 0
+        END
+        DO I = 1 TO NCLEN
+          LENS(CLORD(I) + 1) = BITS(3)
+        END
+        Z = BUILDC(19)
+        Z = READCLENS(NLIT + NDIST)
+        Z = BUILDL(NLIT)
+        DO I = 1 TO NDIST
+          LENS(I) = LENS(NLIT + I)
+        END
+        Z = BUILDD(NDIST)
+      END
+      Z = DECBLK()
+    END
+    IF BFINAL > 0 THEN RETURN 0
+  END
+  RETURN 0
+END
+
+PROCEDURE FINDSLOT(N)
+  INTEGER FP = 1, FI, FK
+  DO FI = 1 TO N
+    DO FK = 1 TO 20000000
+      IF FP > DLEN THEN RETURN FP
+      IF SUBSTR(D, FP, 1) = 'X' THEN
+        FP = FP + 1
+        RETURN FP
+      END
+      FP = FP + 1
+    END
+  END
+  RETURN FP
+END
+
+PROCEDURE FINDSLOTN(N)
+  INTEGER FP = 1, FI, FK, FCNT = 0
+  IF N = 0 THEN RETURN 1
+  DO FK = 1 TO 20000000
+    IF FP > DLEN THEN RETURN FP
+    IF SUBSTR(D, FP, 1) = 'X' THEN
+      FCNT = FCNT + 1
+      IF FCNT = N THEN RETURN FP + 1
+    END
+    FP = FP + 1
+  END
+  RETURN FP
+END
+
+DLEN = LENGTH(D)
+Z = INITTBLS()
+Z = INFLATESLOT(FINDSLOTN(56))
+PRINT D
+Z = INFLATESLOT(FINDSLOTN(57))

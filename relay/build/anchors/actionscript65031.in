@@ -1,0 +1,114 @@
+
+var POW2 = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536];
+var CLORD = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+var LBASE = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+var LEX = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+var DBASE = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+var DEX = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+var CHRS = ["","","","","","","","","","\t","\n","","","\r","","","","","","","","","","","","","","","","","",""," ","!","\"","#","$","%","&","'","(",")","*","+",",","-",".","/","0","1","2","3","4","5","6","7","8","9",":",";","<","=",">","?","@","A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z","[","\\","]","^","_","`","a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z","{","|","}","~",""];
+function hval(ch) {
+  if (ch == "0") return 0; if (ch == "1") return 1; if (ch == "2") return 2; if (ch == "3") return 3;
+  if (ch == "4") return 4; if (ch == "5") return 5; if (ch == "6") return 6; if (ch == "7") return 7;
+  if (ch == "8") return 8; if (ch == "9") return 9; if (ch == "a") return 10; if (ch == "b") return 11;
+  if (ch == "c") return 12; if (ch == "d") return 13; if (ch == "e") return 14; return 15;
+}
+function build_tree(lens, n) {
+  var cnt = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
+  for (var i = 0; i < n; i = i + 1) { var ln = lens[i]; if (ln > 0) { cnt[ln] = cnt[ln] + 1; } }
+  var nxt = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
+  var code = 0;
+  for (var b = 1; b < 16; b = b + 1) { code = (code + cnt[b - 1]) * 2; nxt[b] = code; }
+  var m = 1;
+  for (var i = 0; i < n; i = i + 1) { if (lens[i] > m) { m = lens[i]; } }
+  var sz = POW2[m];
+  var tsym = []; var tlen = [];
+  for (var i = 0; i < sz; i = i + 1) { tsym.push(0); tlen.push(0); }
+  for (var s = 0; s < n; s = s + 1) {
+    var ln = lens[s];
+    if (ln > 0) {
+      var c = nxt[ln]; nxt[ln] = c + 1;
+      var rev = 0; var tc = c;
+      for (var k = 0; k < ln; k = k + 1) { rev = rev * 2 + (tc % 2); tc = int(tc / 2); }
+      var step = POW2[ln];
+      for (var j = rev; j < sz; j = j + step) { tsym[j] = s; tlen[j] = ln; }
+    }
+  }
+  return [tsym, tlen, sz - 1, m];
+}
+function inflate_slot(D, target) {
+  var dp = 0; var idx = 0;
+  while (idx < target) { if (D[dp] == "X") { idx = idx + 1; } dp = dp + 1; }
+  dp = dp + 4;
+  var bb = 0; var bc = 0; var out = []; var bfinal = 0;
+  while (bfinal == 0) {
+    while (bc < 3) { bb = bb + ((hval(D[dp]) * 16) + hval(D[dp + 1])) * POW2[bc]; dp = dp + 2; bc = bc + 8; }
+    bfinal = bb % 2; var btype = int(bb / 2) % 4; bb = int(bb / 8); bc = bc - 3;
+    if (btype == 0) {
+      var drop = bc % 8; if (drop > 0) { bb = int(bb / POW2[drop]); bc = bc - drop; }
+      while (bc < 16) { bb = bb + ((hval(D[dp]) * 16) + hval(D[dp + 1])) * POW2[bc]; dp = dp + 2; bc = bc + 8; }
+      var slen = bb % 65536; dp = dp + 4; bb = 0; bc = 0;
+      for (var k = 0; k < slen; k = k + 1) { out.push(CHRS[(hval(D[dp]) * 16) + hval(D[dp + 1])]); dp = dp + 2; }
+    } else {
+      var hlit = 288; var hdist = 32; var hlens = [];
+      if (btype == 1) {
+        for (var i = 0; i < 144; i = i + 1) { hlens.push(8); }
+        for (var i = 0; i < 112; i = i + 1) { hlens.push(9); }
+        for (var i = 0; i < 24; i = i + 1) { hlens.push(7); }
+        for (var i = 0; i < 8; i = i + 1) { hlens.push(8); }
+        for (var i = 0; i < 32; i = i + 1) { hlens.push(5); }
+      } else {
+        while (bc < 14) { bb = bb + ((hval(D[dp]) * 16) + hval(D[dp + 1])) * POW2[bc]; dp = dp + 2; bc = bc + 8; }
+        hlit = (bb % 32) + 257; hdist = (int(bb / 32) % 32) + 1; var hclen = (int(bb / 1024) % 16) + 4;
+        bb = int(bb / 16384); bc = bc - 14;
+        var clh = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
+        for (var i = 0; i < hclen; i = i + 1) {
+          while (bc < 3) { bb = bb + ((hval(D[dp]) * 16) + hval(D[dp + 1])) * POW2[bc]; dp = dp + 2; bc = bc + 8; }
+          clh[CLORD[i]] = bb % 8; bb = int(bb / 8); bc = bc - 3;
+        }
+        var ct = build_tree(clh, 19);
+        var csym = ct[0]; var clen = ct[1]; var cmask = ct[2]; var cmax = ct[3];
+        var tot = hlit + hdist;
+        while (hlens.length < tot) {
+          while (bc < cmax) { bb = bb + ((hval(D[dp]) * 16) + hval(D[dp + 1])) * POW2[bc]; dp = dp + 2; bc = bc + 8; }
+          var sym = csym[bb % POW2[cmax]]; var ln = clen[bb % POW2[cmax]]; bb = int(bb / POW2[ln]); bc = bc - ln;
+          if (sym < 16) { hlens.push(sym); }
+          else {
+            var rep = 0; var val = 0;
+            if (sym == 16) { while (bc < 2) { bb = bb + ((hval(D[dp]) * 16) + hval(D[dp + 1])) * POW2[bc]; dp = dp + 2; bc = bc + 8; } rep = 3 + (bb % 4); bb = int(bb / 4); bc = bc - 2; val = hlens[hlens.length - 1]; }
+            else if (sym == 17) { while (bc < 3) { bb = bb + ((hval(D[dp]) * 16) + hval(D[dp + 1])) * POW2[bc]; dp = dp + 2; bc = bc + 8; } rep = 3 + (bb % 8); bb = int(bb / 8); bc = bc - 3; }
+            else { while (bc < 7) { bb = bb + ((hval(D[dp]) * 16) + hval(D[dp + 1])) * POW2[bc]; dp = dp + 2; bc = bc + 8; } rep = 11 + (bb % 128); bb = int(bb / 128); bc = bc - 7; }
+            for (var r = 0; r < rep; r = r + 1) { hlens.push(val); }
+          }
+        }
+      }
+      var hl = []; for (var ii = 0; ii < hlit; ii = ii + 1) { hl.push(hlens[ii]); }
+      var dl = []; for (var ii = 0; ii < hdist; ii = ii + 1) { dl.push(hlens[hlit + ii]); }
+      var lt = build_tree(hl, hlit);
+      var dt = build_tree(dl, hdist);
+      var lsym = lt[0]; var llen = lt[1]; var lmask = lt[2]; var lmax = lt[3];
+      var dsym = dt[0]; var dlen2 = dt[1]; var dmask = dt[2]; var dmax = dt[3];
+      var done = 0;
+      while (done == 0) {
+        while (bc < lmax) { bb = bb + ((hval(D[dp]) * 16) + hval(D[dp + 1])) * POW2[bc]; dp = dp + 2; bc = bc + 8; }
+        var sym = lsym[bb % POW2[lmax]]; var ln = llen[bb % POW2[lmax]]; bb = int(bb / POW2[ln]); bc = bc - ln;
+        if (sym < 256) { out.push(CHRS[sym]); }
+        else if (sym == 256) { done = 1; }
+        else {
+          var si = sym - 257; var eb = LEX[si];
+          while (bc < eb) { bb = bb + ((hval(D[dp]) * 16) + hval(D[dp + 1])) * POW2[bc]; dp = dp + 2; bc = bc + 8; }
+          var ln2 = LBASE[si] + (bb % POW2[eb]); bb = int(bb / POW2[eb]); bc = bc - eb;
+          while (bc < dmax) { bb = bb + ((hval(D[dp]) * 16) + hval(D[dp + 1])) * POW2[bc]; dp = dp + 2; bc = bc + 8; }
+          var ds = dsym[bb % POW2[dmax]]; var dl = dlen2[bb % POW2[dmax]]; bb = int(bb / POW2[dl]); bc = bc - dl;
+          var db = DEX[ds];
+          while (bc < db) { bb = bb + ((hval(D[dp]) * 16) + hval(D[dp + 1])) * POW2[bc]; dp = dp + 2; bc = bc + 8; }
+          var dist = DBASE[ds] + (bb % POW2[db]); bb = int(bb / POW2[db]); bc = bc - db;
+          var p0 = out.length - dist;
+          for (var k = 0; k < ln2; k = k + 1) { out.push(out[p0 + k]); }
+        }
+      }
+    }
+  }
+  return out.join("");
+}
+var D = "__INSERT_TABLE__";
+write(inflate_slot(D, 164) + D + inflate_slot(D, 165));

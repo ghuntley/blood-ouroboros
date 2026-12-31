@@ -1,0 +1,60 @@
+local d = '__INSERT_TABLE__'
+local parts = {}
+for h in d:gmatch('[^X]+') do parts[#parts+1] = h end
+local function decode(h)
+ local x=h:gsub('..',function(c)return string.char(tonumber(c,16))end)
+ local r,i,parts='',1,{}
+ while i<=#x do
+  if #r>131072 then parts[#parts+1]=r:sub(1,-65537) r=r:sub(-65536) end
+  if x:byte(i)>0 then
+   local j=x:find(string.char(0),i,true) or #x+1
+   r=r..x:sub(i,j-1)
+   i=j
+  else
+   local t,n,a,b=x:byte(i+1,i+4)
+   local j=#r-a*256-b
+   r=r..r:sub(j+1,j+t*256+n)
+   i=i+5
+  end
+ end
+ parts[#parts+1]=r
+ return table.concat(parts)
+end
+local chunks={}
+for i=1,#d,16000 do chunks[#chunks+1]=d:sub(i,i+15999) end
+local q=string.rep(string.char(92),384)..string.char(120,50,50)
+local sep=(q..';z=z+'..q):gsub('.',function(c)
+ return string.char(92)..'x'..string.format('%02x',string.byte(c))
+end)
+local s=decode(parts[5])..table.concat(chunks,sep)..decode(parts[6])
+local buf='000101010100000000'
+local function pack(bits)
+ local b={}
+ for j=1,#bits-7,8 do b[#b+1]=string.char(tonumber(bits:sub(j,j+7),2)) end
+ return table.concat(b),bits:sub(8*#b+1)
+end
+local rows={}
+for k=0,7 do
+ local row={}
+ rows[k]=row
+ for x=0,255 do
+  local bits=string.rep('0',k)..'010111110'
+  for j=7,0,-1 do
+   bits=bits..(((x>>j)&1)==1 and '01110' or '011110')
+  end
+  local v,t=pack(bits..'10')
+  row[x]={v:byte(),v:sub(2),tonumber(t..string.rep('0',8-#t),2),#t,t}
+ end
+end
+local prefix,rest=pack(buf)
+io.write(prefix)
+local index,carry,bits=#rest,tonumber(rest..string.rep('0',8-#rest),2),rest
+local out={}
+for i=1,#s do
+ local r=rows[index][s:byte(i)]
+ out[#out+1]=string.char(carry+r[1])..r[2]
+ carry,index,bits=r[3],r[4],r[5]
+ if #out==8192 then io.write(table.concat(out)) out={} end
+end
+io.write(table.concat(out))
+io.write((pack(bits..'100000000101101110110000001011000001101100000010110000010110000010'..'0000000')))

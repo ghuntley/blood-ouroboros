@@ -1,0 +1,36 @@
+d='__INSERT_TABLE__'
+a=d.split('X')
+def decode(h):
+    acc=''
+    i=0
+    while i<len(h):
+        b=parseInt(h.slice(i,i+2),16)
+        i+=2
+        if b:
+            acc+=String.fromCharCode(b)
+        else:
+            n=parseInt(h.slice(i,i+4),16)
+            j=len(acc)-parseInt(h.slice(i+4,i+8),16)
+            acc+=acc.slice(j,j+n)
+            i+=8
+    return acc
+s=decode(a[30])+d+decode(a[31])
+ops=[]
+for x in range(128):
+    ops.append('DO ('+str(x+1)+') NEXT\n')
+buf=''
+for i in range(len(s)):
+    if i%3==0:
+        buf+='PLEASE DO NOT THANK\n'
+    buf+=ops[s.charCodeAt(i)]
+    if len(buf)>8192:
+        std.out.puts(buf)
+        buf=''
+std.out.puts(buf+'DO GIVE UP\n')
+for x in range(128):
+    r='('+str(x+1)+') '
+    for i in range(8):
+        r+='DO READ OUT\n' if x&(1<<i) else 'DO READ NAUGHT\n'
+        if i==2 or i==5 or i==7:
+            r+='PLEASE DO NOT THANK\n'
+    std.out.puts(r+'DO RESUME #1\n')

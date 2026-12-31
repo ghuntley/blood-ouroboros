@@ -1,0 +1,279 @@
+BEGIN
+  BYTE ARRAY D = ('__INSERT_TABLE__', 0);
+  BYTE ARRAY WIN(32768);
+  INTEGER WPOS, BITBUF, BITCNT, HP, RET;
+  INTEGER ARRAY P2(17);
+  INTEGER ARRAY LBITS(29);
+  INTEGER ARRAY LBASE(29);
+  INTEGER ARRAY DBITS(30);
+  INTEGER ARRAY DBASE(30);
+  INTEGER ARRAY CLORD(19);
+  INTEGER ARRAY LCNT(16);
+  INTEGER ARRAY LOFF(16);
+  INTEGER ARRAY LSYM(288);
+  INTEGER ARRAY DCNT(16);
+  INTEGER ARRAY DOFF(16);
+  INTEGER ARRAY DSYM(32);
+  INTEGER ARRAY CCNT(16);
+  INTEGER ARRAY COFF(16);
+  INTEGER ARRAY CSYM(19);
+  INTEGER ARRAY LENS(320);
+
+  PROCEDURE HVAL(C); INTEGER C;
+  BEGIN
+    IF C >= 48 THEN IF C <= 57 THEN BEGIN RET := C - 48; RETURN; END;
+    IF C >= 97 THEN IF C <= 102 THEN BEGIN RET := C - 87; RETURN; END;
+    IF C >= 65 THEN IF C <= 70 THEN BEGIN RET := C - 55; RETURN; END;
+    RET := 0;
+  END;
+
+  PROCEDURE NBYTE;
+  BEGIN
+    INTEGER A, B;
+    HVAL(D(HP)); A := RET; HP := HP + 1;
+    HVAL(D(HP)); B := RET; HP := HP + 1;
+    RET := (A * 16) + B;
+  END;
+
+  PROCEDURE BITS(N); INTEGER N;
+  BEGIN
+    INTEGER V;
+    WHILE BITCNT < N DO BEGIN
+      NBYTE; BITBUF := BITBUF + (RET * P2(BITCNT));
+      BITCNT := BITCNT + 8;
+    END;
+    V := BITBUF AND (P2(N) - 1);
+    BITBUF := BITBUF / P2(N);
+    BITCNT := BITCNT - N;
+    RET := V;
+  END;
+
+  PROCEDURE BUILDL(N); INTEGER N;
+  BEGIN
+    INTEGER I, SUM, LEN;
+    FOR I := 0 STEP 1 UNTIL 15 DO LCNT(I) := 0;
+    FOR I := 0 STEP 1 UNTIL N - 1 DO LCNT(LENS(I)) := LCNT(LENS(I)) + 1;
+    LCNT(0) := 0; SUM := 0;
+    FOR LEN := 1 STEP 1 UNTIL 15 DO BEGIN
+      LOFF(LEN) := SUM; SUM := SUM + LCNT(LEN);
+    END;
+    FOR I := 0 STEP 1 UNTIL N - 1 DO BEGIN
+      LEN := LENS(I);
+      IF LEN # 0 THEN BEGIN
+        LSYM(LOFF(LEN)) := I; LOFF(LEN) := LOFF(LEN) + 1;
+      END;
+    END;
+  END;
+
+  PROCEDURE BUILDD(N); INTEGER N;
+  BEGIN
+    INTEGER I, SUM, LEN;
+    FOR I := 0 STEP 1 UNTIL 15 DO DCNT(I) := 0;
+    FOR I := 0 STEP 1 UNTIL N - 1 DO DCNT(LENS(I)) := DCNT(LENS(I)) + 1;
+    DCNT(0) := 0; SUM := 0;
+    FOR LEN := 1 STEP 1 UNTIL 15 DO BEGIN
+      DOFF(LEN) := SUM; SUM := SUM + DCNT(LEN);
+    END;
+    FOR I := 0 STEP 1 UNTIL N - 1 DO BEGIN
+      LEN := LENS(I);
+      IF LEN # 0 THEN BEGIN
+        DSYM(DOFF(LEN)) := I; DOFF(LEN) := DOFF(LEN) + 1;
+      END;
+    END;
+  END;
+
+  PROCEDURE BUILDC(N); INTEGER N;
+  BEGIN
+    INTEGER I, SUM, LEN;
+    FOR I := 0 STEP 1 UNTIL 15 DO CCNT(I) := 0;
+    FOR I := 0 STEP 1 UNTIL N - 1 DO CCNT(LENS(I)) := CCNT(LENS(I)) + 1;
+    CCNT(0) := 0; SUM := 0;
+    FOR LEN := 1 STEP 1 UNTIL 15 DO BEGIN
+      COFF(LEN) := SUM; SUM := SUM + CCNT(LEN);
+    END;
+    FOR I := 0 STEP 1 UNTIL N - 1 DO BEGIN
+      LEN := LENS(I);
+      IF LEN # 0 THEN BEGIN
+        CSYM(COFF(LEN)) := I; COFF(LEN) := COFF(LEN) + 1;
+      END;
+    END;
+  END;
+
+  PROCEDURE DECL;
+  BEGIN
+    INTEGER CODE, FIRST, IDX, LEN, C;
+    CODE := 0; FIRST := 0; IDX := 0;
+    FOR LEN := 1 STEP 1 UNTIL 15 DO BEGIN
+      BITS(1); CODE := CODE + RET;
+      C := LCNT(LEN);
+      IF CODE < FIRST + C THEN BEGIN RET := LSYM(IDX + CODE - FIRST); RETURN; END;
+      IDX := IDX + C;
+      FIRST := (FIRST + C) * 2;
+      CODE := CODE * 2;
+    END;
+    RET := 0;
+  END;
+
+  PROCEDURE DECD;
+  BEGIN
+    INTEGER CODE, FIRST, IDX, LEN, C;
+    CODE := 0; FIRST := 0; IDX := 0;
+    FOR LEN := 1 STEP 1 UNTIL 15 DO BEGIN
+      BITS(1); CODE := CODE + RET;
+      C := DCNT(LEN);
+      IF CODE < FIRST + C THEN BEGIN RET := DSYM(IDX + CODE - FIRST); RETURN; END;
+      IDX := IDX + C;
+      FIRST := (FIRST + C) * 2;
+      CODE := CODE * 2;
+    END;
+    RET := 0;
+  END;
+
+  PROCEDURE DECC;
+  BEGIN
+    INTEGER CODE, FIRST, IDX, LEN, C;
+    CODE := 0; FIRST := 0; IDX := 0;
+    FOR LEN := 1 STEP 1 UNTIL 15 DO BEGIN
+      BITS(1); CODE := CODE + RET;
+      C := CCNT(LEN);
+      IF CODE < FIRST + C THEN BEGIN RET := CSYM(IDX + CODE - FIRST); RETURN; END;
+      IDX := IDX + C;
+      FIRST := (FIRST + C) * 2;
+      CODE := CODE * 2;
+    END;
+    RET := 0;
+  END;
+
+  PROCEDURE EMITB(B); INTEGER B;
+  BEGIN
+    OUTCH(B);
+    WIN(WPOS AND 32767) := B;
+    WPOS := WPOS + 1;
+  END;
+
+  PROCEDURE INITTBLS;
+  BEGIN
+    INTEGER I, V;
+    V := 1;
+    FOR I := 0 STEP 1 UNTIL 16 DO BEGIN P2(I) := V; V := V * 2; END;
+    V := 3;
+    FOR I := 0 STEP 1 UNTIL 28 DO BEGIN
+      LBASE(I) := V;
+      IF I < 8 THEN LBITS(I) := 0
+      ELSE IF I = 28 THEN BEGIN LBITS(I) := 0; LBASE(I) := 258; END
+      ELSE LBITS(I) := (I - 4) / 4;
+      IF I < 28 THEN V := V + P2(LBITS(I));
+    END;
+    V := 1;
+    FOR I := 0 STEP 1 UNTIL 29 DO BEGIN
+      DBASE(I) := V;
+      IF I < 4 THEN DBITS(I) := 0
+      ELSE DBITS(I) := (I - 2) / 2;
+      V := V + P2(DBITS(I));
+    END;
+    CLORD(0):=16; CLORD(1):=17; CLORD(2):=18; CLORD(3):=0;
+    CLORD(4):=8;  CLORD(5):=7;  CLORD(6):=9;  CLORD(7):=6;
+    CLORD(8):=10; CLORD(9):=5;  CLORD(10):=11; CLORD(11):=4;
+    CLORD(12):=12; CLORD(13):=3; CLORD(14):=13; CLORD(15):=2;
+    CLORD(16):=14; CLORD(17):=1; CLORD(18):=15;
+  END;
+
+  PROCEDURE INFLATESLOT(P); INTEGER P;
+  BEGIN
+    INTEGER BFINAL, BTYPE, LEN, I, NLIT, NDIST, NCLEN, SYM, DIST, REP, VAL, DUMMY;
+    HP := P; BITBUF := 0; BITCNT := 0; WPOS := 0;
+    NBYTE; NBYTE;
+    BFINAL := 0;
+    WHILE BFINAL = 0 DO BEGIN
+      BITS(1); BFINAL := RET;
+      BITS(2); BTYPE := RET;
+      IF BTYPE = 0 THEN BEGIN
+        BITCNT := 0; BITBUF := 0;
+        NBYTE; LEN := RET; NBYTE; LEN := LEN + (RET * 256);
+        NBYTE; NBYTE;
+        WHILE LEN > 0 DO BEGIN
+          NBYTE; EMITB(RET);
+          LEN := LEN - 1;
+        END;
+      END ELSE BEGIN
+        IF BTYPE = 1 THEN BEGIN
+          FOR I := 0 STEP 1 UNTIL 143 DO LENS(I) := 8;
+          FOR I := 144 STEP 1 UNTIL 255 DO LENS(I) := 9;
+          FOR I := 256 STEP 1 UNTIL 279 DO LENS(I) := 7;
+          FOR I := 280 STEP 1 UNTIL 287 DO LENS(I) := 8;
+          BUILDL(288);
+          FOR I := 0 STEP 1 UNTIL 31 DO LENS(I) := 5;
+          BUILDD(32);
+        END ELSE BEGIN
+          BITS(5); NLIT := RET + 257;
+          BITS(5); NDIST := RET + 1;
+          BITS(4); NCLEN := RET + 4;
+          FOR I := 0 STEP 1 UNTIL 18 DO LENS(I) := 0;
+          FOR I := 0 STEP 1 UNTIL NCLEN - 1 DO BEGIN BITS(3); LENS(CLORD(I)) := RET; END;
+          BUILDC(19);
+          I := 0;
+          WHILE I < NLIT + NDIST DO BEGIN
+            DECC; SYM := RET;
+            IF SYM < 16 THEN BEGIN
+              LENS(I) := SYM; I := I + 1;
+            END ELSE BEGIN
+              IF SYM = 16 THEN BEGIN BITS(2); REP := 3 + RET; VAL := LENS(I - 1); END
+              ELSE IF SYM = 17 THEN BEGIN BITS(3); REP := 3 + RET; VAL := 0; END
+              ELSE BEGIN BITS(7); REP := 11 + RET; VAL := 0; END;
+              WHILE REP > 0 DO BEGIN
+                LENS(I) := VAL; I := I + 1; REP := REP - 1;
+              END;
+            END;
+          END;
+          BUILDL(NLIT);
+          FOR I := 0 STEP 1 UNTIL NDIST - 1 DO LENS(I) := LENS(NLIT + I);
+          BUILDD(NDIST);
+        END;
+        DECL; SYM := RET;
+        WHILE SYM # 256 DO BEGIN
+          IF SYM < 256 THEN EMITB(SYM)
+          ELSE BEGIN
+            SYM := SYM - 257;
+            BITS(LBITS(SYM)); LEN := LBASE(SYM) + RET;
+            DECD; SYM := RET;
+            BITS(DBITS(SYM)); DIST := DBASE(SYM) + RET;
+            WHILE LEN > 0 DO BEGIN
+              EMITB(WIN((WPOS - DIST) AND 32767));
+              LEN := LEN - 1;
+            END;
+          END;
+          DECL; SYM := RET;
+        END;
+      END;
+    END;
+  END;
+
+  INTEGER P, IDX, DONE;
+  INITTBLS;
+  P := 0; IDX := 0;
+  WHILE IDX < 52 DO BEGIN
+    DONE := 0;
+    WHILE DONE = 0 DO BEGIN
+      IF D(P) = 0 THEN DONE := 1
+      ELSE IF D(P) = 88 THEN DONE := 1
+      ELSE P := P + 1;
+    END;
+    IF D(P) = 88 THEN P := P + 1;
+    IDX := IDX + 1;
+  END;
+  INFLATESLOT(P);
+  P := 0;
+  WHILE D(P) # 0 DO BEGIN OUTCH(D(P)); P := P + 1; END;
+  P := 0; IDX := 0;
+  WHILE IDX < 53 DO BEGIN
+    DONE := 0;
+    WHILE DONE = 0 DO BEGIN
+      IF D(P) = 0 THEN DONE := 1
+      ELSE IF D(P) = 88 THEN DONE := 1
+      ELSE P := P + 1;
+    END;
+    IF D(P) = 88 THEN P := P + 1;
+    IDX := IDX + 1;
+  END;
+  INFLATESLOT(P);
+END.

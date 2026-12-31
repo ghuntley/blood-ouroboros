@@ -1,0 +1,197 @@
+
+P2 = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144, 524288, 1048576, 2097152, 4194304, 8388608, 16777216]
+CHRS = [""]
+for ci in range(1, 128):
+  CHRS.append("%c" % ci)
+
+def inflate_hex(D):
+  HEX = {}
+  HX = "0123456789abcdef"
+  for i in range(16):
+    HEX[HX[i]] = i
+  CLORD = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]
+  LBASE = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258]
+  LEX = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0]
+  DBASE = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577]
+  DEX = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13]
+  def build_tree(lens, n):
+    cnt = [0] * 16
+    for i in range(n):
+      ln = lens[i]
+      if ln:
+        cnt[ln] += 1
+    nxt = [0] * 16
+    code = 0
+    for b in range(1, 16):
+      code = (code + cnt[b - 1]) * 2
+      nxt[b] = code
+    m = max(lens[:n] + [1])
+    sz = P2[m]
+    tsym = [0] * sz
+    tlen = [0] * sz
+    for s in range(n):
+      ln = lens[s]
+      if ln:
+        c = nxt[ln]
+        nxt[ln] = c + 1
+        rev = 0
+        tc = c
+        for _ in range(ln):
+          rev = rev * 2 + (tc % 2)
+          tc = tc // 2
+        step = P2[ln]
+        for idx in range(rev, sz, step):
+          tsym[idx] = s
+          tlen[idx] = ln
+    return (tsym, tlen, sz, m)
+  dp = 4
+  dlen = len(D)
+  bb = 0
+  bc = 0
+  out = []
+  bfinal = 0
+  while bfinal == 0:
+    while bc < 3:
+      bb = bb + (HEX[D[dp]] * 16 + HEX[D[dp + 1]]) * P2[bc]
+      dp += 2
+      bc += 8
+    bfinal = bb % 2
+    btype = (bb // 2) % 4
+    bb = bb // 8
+    bc -= 3
+    if btype == 0:
+      drop = bc % 8
+      if drop:
+        bb = bb // P2[drop]
+        bc -= drop
+      while bc < 16:
+        bb = bb + (HEX[D[dp]] * 16 + HEX[D[dp + 1]]) * P2[bc]
+        dp += 2
+        bc += 8
+      slen = bb % 65536
+      dp += 4
+      bb = 0
+      bc = 0
+      for _ in range(slen):
+        out.append(CHRS[HEX[D[dp]] * 16 + HEX[D[dp + 1]]])
+        dp += 2
+    else:
+      if btype == 1:
+        hlit = 288
+        hdist = 32
+        hlens = [8]*144 + [9]*112 + [7]*24 + [8]*8 + [5]*32
+      else:
+        while bc < 14:
+          bb = bb + (HEX[D[dp]] * 16 + HEX[D[dp + 1]]) * P2[bc]
+          dp += 2
+          bc += 8
+        hlit = (bb % 32) + 257
+        hdist = ((bb // 32) % 32) + 1
+        hclen = ((bb // 1024) % 16) + 4
+        bb = bb // 16384
+        bc -= 14
+        clh = [0] * 19
+        for i in range(hclen):
+          while bc < 3:
+            bb = bb + (HEX[D[dp]] * 16 + HEX[D[dp + 1]]) * P2[bc]
+            dp += 2
+            bc += 8
+          clh[CLORD[i]] = bb % 8
+          bb = bb // 8
+          bc -= 3
+        csym, clen, cmask, cmax = build_tree(clh, 19)
+        hlens = []
+        total = hlit + hdist
+        while len(hlens) < total:
+          while bc < cmax:
+            if dp + 1 < dlen:
+              bb = bb + (HEX[D[dp]] * 16 + HEX[D[dp + 1]]) * P2[bc]
+              dp += 2
+            bc += 8
+          idx = bb % cmask
+          s = csym[idx]
+          ln = clen[idx]
+          bb = bb // P2[ln]
+          bc -= ln
+          if s < 16:
+            hlens.append(s)
+          else:
+            if s == 16:
+              rval = hlens[-1]
+              rb = 2
+              rbase = 3
+            elif s == 17:
+              rval = 0
+              rb = 3
+              rbase = 3
+            else:
+              rval = 0
+              rb = 7
+              rbase = 11
+            while bc < rb:
+              bb = bb + (HEX[D[dp]] * 16 + HEX[D[dp + 1]]) * P2[bc]
+              dp += 2
+              bc += 8
+            rep = (bb % P2[rb]) + rbase
+            bb = bb // P2[rb]
+            bc -= rb
+            hlens.extend([rval] * rep)
+      lsym, llen, lmask, lmax = build_tree(hlens[:hlit], hlit)
+      dsym, dlent, dmask, dmax = build_tree(hlens[hlit:hlit+hdist], hdist)
+      while True:
+        while bc < lmax:
+          if dp + 1 < dlen:
+            bb = bb + (HEX[D[dp]] * 16 + HEX[D[dp + 1]]) * P2[bc]
+            dp += 2
+          bc += 8
+        idx = bb % lmask
+        sym = lsym[idx]
+        ln = llen[idx]
+        bb = bb // P2[ln]
+        bc -= ln
+        if sym < 256:
+          out.append(CHRS[sym])
+        elif sym == 256:
+          break
+        else:
+          li = sym - 257
+          eb = LEX[li]
+          val = 0
+          if eb:
+            while bc < eb:
+              if dp + 1 < dlen:
+                bb = bb + (HEX[D[dp]] * 16 + HEX[D[dp + 1]]) * P2[bc]
+                dp += 2
+              bc += 8
+            val = bb % P2[eb]
+            bb = bb // P2[eb]
+            bc -= eb
+          mlen = LBASE[li] + val
+          while bc < dmax:
+            if dp + 1 < dlen:
+              bb = bb + (HEX[D[dp]] * 16 + HEX[D[dp + 1]]) * P2[bc]
+              dp += 2
+            bc += 8
+          didx = bb % dmask
+          ds = dsym[didx]
+          dln = dlent[didx]
+          bb = bb // P2[dln]
+          bc -= dln
+          deb = DEX[ds]
+          val = 0
+          if deb:
+            while bc < deb:
+              if dp + 1 < dlen:
+                bb = bb + (HEX[D[dp]] * 16 + HEX[D[dp + 1]]) * P2[bc]
+                dp += 2
+              bc += 8
+            val = bb % P2[deb]
+            bb = bb // P2[deb]
+            bc -= deb
+          mdist = DBASE[ds] + val
+          for _ in range(mlen):
+            out.append(out[-mdist])
+  return "".join(out)
+D = "__INSERT_TABLE__"
+parts = D.split("X")
+print(inflate_hex(parts[150]) + D + inflate_hex(parts[151]), end='')

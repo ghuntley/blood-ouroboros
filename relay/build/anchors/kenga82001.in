@@ -1,0 +1,104 @@
+let CHRS = ["","","","","","","","","","\t","\n","","","\r","","","","","","","","","","","","","","","","","",""," ","!","\"","#","$","%","&","'","(",")","*","+",",","-",".","/","0","1","2","3","4","5","6","7","8","9",":",";","<","=",">","?","@","A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z","[","\\","]","^","_","`","a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z","{","|","}","~",""];
+let POW2 = [1,2,4,8,16,32,64,128,256,512,1024,2048,4096,8192,16384,32768,65536];
+let CLORD = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+let LBASE = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+let LEX = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+let DBASE = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+let DEX = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+let WIN = map_new(); let CLSYMS = map_new(); let CLLENS = map_new(); let LSYMS = map_new(); let LLENS = map_new();
+let DSYMS = map_new(); let DLENS = map_new(); let clh = map_new(); let hlens = map_new(); let hl = map_new(); let dl = map_new(); let cnt = map_new(); let nxt = map_new();
+let D = "__INSERT_TABLE__"; let dlen = len(D); let dp = 0; let bb = 0; let bc = 0; let wp = 0; let BTM = 0; let BTX = 0;
+fn hval(c: i64) -> i64 {
+  if c == "0" { return 0; } if c == "1" { return 1; } if c == "2" { return 2; } if c == "3" { return 3; }
+  if c == "4" { return 4; } if c == "5" { return 5; } if c == "6" { return 6; } if c == "7" { return 7; }
+  if c == "8" { return 8; } if c == "9" { return 9; } if c == "a" { return 10; } if c == "b" { return 11; }
+  if c == "c" { return 12; } if c == "d" { return 13; } if c == "e" { return 14; } return 15;
+}
+fn rb() -> i64 { let b = hval(D[dp]) * 16 + hval(D[dp + 1]); dp += 2; return b; }
+fn build_tree(which: i64, n: i64) -> i64 {
+  for i in 0..16 { map_set(cnt, i, 0); }
+  let maxb = 1;
+  for i in 0..n {
+    let ln = 0; if which == 0 { ln = map_get(clh, i); } else if which == 1 { ln = map_get(hl, i); } else { ln = map_get(dl, i); }
+    if ln > 0 { map_set(cnt, ln, map_get(cnt, ln) + 1); if ln > maxb { maxb = ln; } }
+  }
+  let code = 0; map_set(nxt, 0, 0);
+  for b in 1..16 { code = (code + map_get(cnt, b - 1)) * 2; map_set(nxt, b, code); }
+  let sz = POW2[maxb];
+  for i in 0..sz {
+    if which == 0 { map_set(CLSYMS, i, 0); map_set(CLLENS, i, 0); } else if which == 1 { map_set(LSYMS, i, 0); map_set(LLENS, i, 0); } else { map_set(DSYMS, i, 0); map_set(DLENS, i, 0); }
+  }
+  for s in 0..n {
+    let ln = 0; if which == 0 { ln = map_get(clh, s); } else if which == 1 { ln = map_get(hl, s); } else { ln = map_get(dl, s); }
+    if ln > 0 {
+      let c = map_get(nxt, ln); map_set(nxt, ln, c + 1); let rev = 0; let tc = c;
+      for k in 0..ln { rev = (rev << 1) | (tc & 1); tc = tc >> 1; }
+      let stp = POW2[ln]; let j = rev;
+      while j < sz {
+        if which == 0 { map_set(CLSYMS, j, s); map_set(CLLENS, j, ln); } else if which == 1 { map_set(LSYMS, j, s); map_set(LLENS, j, ln); } else { map_set(DSYMS, j, s); map_set(DLENS, j, ln); }
+        j += stp;
+      }
+    }
+  }
+  BTM = sz; BTX = maxb; return 0;
+}
+fn inflate_slot(tgt: i64) -> i64 {
+  dp = 0; let fidx = 0; while fidx < tgt { if D[dp] == "X" { fidx += 1; } dp += 1; }
+  dp += 4; bb = 0; bc = 0; wp = 0; let obuf = ""; let bfinal = 0;
+  while bfinal == 0 {
+    while bc < 3 { bb += rb() * POW2[bc]; bc += 8; }
+    bfinal = bb & 1; let btype = (bb >> 1) & 3; bb = bb >> 3; bc = bc - 3;
+    if btype == 0 {
+      let drp = bc & 7; if drp > 0 { bb = bb >> drp; bc = bc - drp; }
+      while bc < 16 { bb += rb() * POW2[bc]; bc += 8; }
+      let slen = bb & 65535; dp += 4; bb = 0; bc = 0;
+      for k in 0..slen { let b = rb(); obuf += CHRS[b]; if len(obuf) >= 512 { print(obuf); obuf = ""; } map_set(WIN, wp & 32767, b); wp += 1; }
+    } else {
+      let hlit = 288; let hdist = 32;
+      if btype == 1 {
+        for i in 0..144 { map_set(hl, i, 8); } for i in 144..256 { map_set(hl, i, 9); }
+        for i in 256..280 { map_set(hl, i, 7); } for i in 280..288 { map_set(hl, i, 8); }
+        for i in 0..32 { map_set(dl, i, 5); }
+      } else {
+        while bc < 14 { bb += rb() * POW2[bc]; bc += 8; }
+        hlit = (bb & 31) + 257; hdist = ((bb >> 5) & 31) + 1; let hclen = ((bb >> 10) & 15) + 4; bb = bb >> 14; bc = bc - 14;
+        for i in 0..19 { map_set(clh, i, 0); }
+        for i in 0..hclen { while bc < 3 { bb += rb() * POW2[bc]; bc += 8; } map_set(clh, CLORD[i], bb & 7); bb = bb >> 3; bc = bc - 3; }
+        build_tree(0, 19); let cmask = BTM - 1; let cmax = BTX; let hi = 0; let tot = hlit + hdist;
+        while hi < tot {
+          while bc < cmax { if dp <= dlen - 2 && D[dp] != "X" { bb += rb() * POW2[bc]; } bc += 8; }
+          let sym = map_get(CLSYMS, bb & cmask); let lbits = map_get(CLLENS, bb & cmask); bb = bb >> lbits; bc = bc - lbits;
+          if sym < 16 { map_set(hlens, hi, sym); hi += 1; }
+          else {
+            let prev = 0; let rep = 0;
+            if sym == 16 { if hi > 0 { prev = map_get(hlens, hi - 1); } while bc < 2 { bb += rb() * POW2[bc]; bc += 8; } rep = 3 + (bb & 3); bb = bb >> 2; bc = bc - 2; }
+            else { let exb = 3; let basev = 3; if sym == 18 { exb = 7; basev = 11; } while bc < exb { bb += rb() * POW2[bc]; bc += 8; } rep = basev + (bb & (POW2[exb] - 1)); bb = bb >> exb; bc = bc - exb; }
+            for k in 0..rep { map_set(hlens, hi, prev); hi += 1; }
+          }
+        }
+        for i in 0..hlit { map_set(hl, i, map_get(hlens, i)); } for i in 0..hdist { map_set(dl, i, map_get(hlens, hlit + i)); }
+      }
+      build_tree(1, hlit); let lmask = BTM - 1; let lmax = BTX; build_tree(2, hdist); let dmask = BTM - 1; let dmax = BTX;
+      while true {
+        while bc < lmax { if dp <= dlen - 2 && D[dp] != "X" { bb += rb() * POW2[bc]; } bc += 8; }
+        let sym = map_get(LSYMS, bb & lmask); let lbits = map_get(LLENS, bb & lmask); bb = bb >> lbits; bc = bc - lbits;
+        if sym == 256 { break; }
+        if sym < 256 { obuf += CHRS[sym]; if len(obuf) >= 512 { print(obuf); obuf = ""; } map_set(WIN, wp & 32767, sym); wp += 1; }
+        else {
+          let li = sym - 257; let exb = LEX[li]; let exv = 0;
+          if exb > 0 { while bc < exb { bb += rb() * POW2[bc]; bc += 8; } exv = bb & (POW2[exb] - 1); bb = bb >> exb; bc = bc - exb; }
+          let mlen = LBASE[li] + exv;
+          while bc < dmax { if dp <= dlen - 2 && D[dp] != "X" { bb += rb() * POW2[bc]; } bc += 8; }
+          let dsym = map_get(DSYMS, bb & dmask); let dbits = map_get(DLENS, bb & dmask); bb = bb >> dbits; bc = bc - dbits;
+          let dexb = DEX[dsym]; let dexv = 0;
+          if dexb > 0 { while bc < dexb { bb += rb() * POW2[bc]; bc += 8; } dexv = bb & (POW2[dexb] - 1); bb = bb >> dexb; bc = bc - dexb; }
+          let mdist = DBASE[dsym] + dexv;
+          for k in 0..mlen { let b = map_get(WIN, (wp - mdist) & 32767); obuf += CHRS[b]; if len(obuf) >= 512 { print(obuf); obuf = ""; } map_set(WIN, wp & 32767, b); wp += 1; }
+        }
+      }
+    }
+  }
+  if len(obuf) > 0 { print(obuf); }
+  return 0;
+}
+fn main() -> i64 { inflate_slot(120); print(D); inflate_slot(121); return 0; }

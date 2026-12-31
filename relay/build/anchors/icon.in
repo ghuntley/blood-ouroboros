@@ -1,0 +1,100 @@
+global depth, identity, output, last, loc, grass, hexval
+
+procedure app(f, x)
+  grass ||:= repl("W", depth - f + 1) || repl("w", depth - x + 1)
+  if *grass > 8192 then {
+    writes(grass)
+    grass := ""
+  }
+  depth +:= 1
+  return depth
+end
+
+procedure write_bf(s)
+  local i, c
+  i := 1
+  while i <= *s do {
+    if depth - output > 4 then {
+      output := app(identity, output)
+      identity := app(identity, identity)
+    }
+    c := ord(s[i])
+    loc[c + 1] := app(output, loc[c + 1])
+    i +:= 1
+  }
+  return
+end
+
+procedure decode_pack(s)
+  local out, i, n, d, c, j, x
+  x := ""
+  i := 1
+  while i <= *s do {
+    x ||:= char(hexval[s[i]] * 16 + hexval[s[i + 1]])
+    i +:= 2
+  }
+  out := ""
+  i := 1
+  while i <= *x do {
+    c := ord(x[i]); i +:= 1
+    if c > 0 then {
+      out ||:= char(c)
+    } else {
+      n := ord(x[i]); i +:= 1
+      if n = 0 then {
+        out ||:= char(0)
+      } else {
+        d := ord(x[i]) * 256 + ord(x[i + 1]); i +:= 2
+        j := *out - d + 1
+        out ||:= out[j : j + n]
+      }
+    }
+  }
+  return out
+end
+
+procedure main()
+  local d, parts, i, j, blood, pos, c0, c1, buf, b, nxt, delta, ch, c
+  hexval := table(0)
+  i := 0
+  every ch := !"0123456789abcdef" do { hexval[ch] := i; i +:= 1 }
+  d := "__INSERT_TABLE__"
+  parts := []
+  i := 1
+  while i <= *d do {
+    j := find("X", d, i) | (*d + 1)
+    put(parts, d[i:j])
+    i := j + 1
+  }
+  if d[-1] == "X" then put(parts, "")
+  blood := decode_pack(parts[1]) || d || decode_pack(parts[2])
+  depth := 5; identity := 5; output := 4; last := 2
+  loc := list(256, 0)
+  grass := "wv"
+  c := 120
+  while c <= 318 do {
+    last := app(3, last)
+    loc[(c % 256) + 1] := last
+    c +:= 1
+  }
+  pos := 0; c0 := 0; c1 := 0; buf := ""
+  i := 1
+  while i <= *blood do {
+    b := ord(blood[i])
+    nxt := if b <= 57 then 0 else 1
+    if nxt ~= pos then buf ||:= if nxt = 1 then ">" else "<"
+    if nxt = 0 then {
+      delta := b - c0; c0 := b
+    } else {
+      delta := b - c1; c1 := b
+    }
+    if delta < 0 then buf ||:= repl("-", -delta)
+    else if delta > 0 then buf ||:= repl("+", delta)
+    buf ||:= "."
+    pos := nxt
+    if *buf >= 8192 then { write_bf(buf); buf := "" }
+    i +:= 1
+  }
+  write_bf(buf)
+  writes(grass)
+end

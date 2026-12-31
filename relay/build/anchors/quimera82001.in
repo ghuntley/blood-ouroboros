@@ -1,0 +1,276 @@
+String List CHRS {"","","","","","","","","","\t","\n","","","\r","","","","","","","","","","","","","","","","","",""," ","!","\"","#","$","%","&","'","(",")","*","+",",","-",".","/","0","1","2","3","4","5","6","7","8","9",":",";","<","=",">","?","@","A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z","[","\\","]","^","_","`","a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z","{","|","}","~",""};
+Integer POW2[17];
+POW2[0] = 1;
+POW2[1] = 2;
+POW2[2] = 4;
+POW2[3] = 8;
+POW2[4] = 16;
+POW2[5] = 32;
+POW2[6] = 64;
+POW2[7] = 128;
+POW2[8] = 256;
+POW2[9] = 512;
+POW2[10] = 1024;
+POW2[11] = 2048;
+POW2[12] = 4096;
+POW2[13] = 8192;
+POW2[14] = 16384;
+POW2[15] = 32768;
+POW2[16] = 65536;
+Integer CLORD[19];
+CLORD[0] = 16;
+CLORD[1] = 17;
+CLORD[2] = 18;
+CLORD[3] = 0;
+CLORD[4] = 8;
+CLORD[5] = 7;
+CLORD[6] = 9;
+CLORD[7] = 6;
+CLORD[8] = 10;
+CLORD[9] = 5;
+CLORD[10] = 11;
+CLORD[11] = 4;
+CLORD[12] = 12;
+CLORD[13] = 3;
+CLORD[14] = 13;
+CLORD[15] = 2;
+CLORD[16] = 14;
+CLORD[17] = 1;
+CLORD[18] = 15;
+Integer LBASE[29];
+LBASE[0] = 3;
+LBASE[1] = 4;
+LBASE[2] = 5;
+LBASE[3] = 6;
+LBASE[4] = 7;
+LBASE[5] = 8;
+LBASE[6] = 9;
+LBASE[7] = 10;
+LBASE[8] = 11;
+LBASE[9] = 13;
+LBASE[10] = 15;
+LBASE[11] = 17;
+LBASE[12] = 19;
+LBASE[13] = 23;
+LBASE[14] = 27;
+LBASE[15] = 31;
+LBASE[16] = 35;
+LBASE[17] = 43;
+LBASE[18] = 51;
+LBASE[19] = 59;
+LBASE[20] = 67;
+LBASE[21] = 83;
+LBASE[22] = 99;
+LBASE[23] = 115;
+LBASE[24] = 131;
+LBASE[25] = 163;
+LBASE[26] = 195;
+LBASE[27] = 227;
+LBASE[28] = 258;
+Integer LEX[29];
+LEX[0] = 0;
+LEX[1] = 0;
+LEX[2] = 0;
+LEX[3] = 0;
+LEX[4] = 0;
+LEX[5] = 0;
+LEX[6] = 0;
+LEX[7] = 0;
+LEX[8] = 1;
+LEX[9] = 1;
+LEX[10] = 1;
+LEX[11] = 1;
+LEX[12] = 2;
+LEX[13] = 2;
+LEX[14] = 2;
+LEX[15] = 2;
+LEX[16] = 3;
+LEX[17] = 3;
+LEX[18] = 3;
+LEX[19] = 3;
+LEX[20] = 4;
+LEX[21] = 4;
+LEX[22] = 4;
+LEX[23] = 4;
+LEX[24] = 5;
+LEX[25] = 5;
+LEX[26] = 5;
+LEX[27] = 5;
+LEX[28] = 0;
+Integer DBASE[30];
+DBASE[0] = 1;
+DBASE[1] = 2;
+DBASE[2] = 3;
+DBASE[3] = 4;
+DBASE[4] = 5;
+DBASE[5] = 7;
+DBASE[6] = 9;
+DBASE[7] = 13;
+DBASE[8] = 17;
+DBASE[9] = 25;
+DBASE[10] = 33;
+DBASE[11] = 49;
+DBASE[12] = 65;
+DBASE[13] = 97;
+DBASE[14] = 129;
+DBASE[15] = 193;
+DBASE[16] = 257;
+DBASE[17] = 385;
+DBASE[18] = 513;
+DBASE[19] = 769;
+DBASE[20] = 1025;
+DBASE[21] = 1537;
+DBASE[22] = 2049;
+DBASE[23] = 3073;
+DBASE[24] = 4097;
+DBASE[25] = 6145;
+DBASE[26] = 8193;
+DBASE[27] = 12289;
+DBASE[28] = 16385;
+DBASE[29] = 24577;
+Integer DEX[30];
+DEX[0] = 0;
+DEX[1] = 0;
+DEX[2] = 0;
+DEX[3] = 0;
+DEX[4] = 1;
+DEX[5] = 1;
+DEX[6] = 2;
+DEX[7] = 2;
+DEX[8] = 3;
+DEX[9] = 3;
+DEX[10] = 4;
+DEX[11] = 4;
+DEX[12] = 5;
+DEX[13] = 5;
+DEX[14] = 6;
+DEX[15] = 6;
+DEX[16] = 7;
+DEX[17] = 7;
+DEX[18] = 8;
+DEX[19] = 8;
+DEX[20] = 9;
+DEX[21] = 9;
+DEX[22] = 10;
+DEX[23] = 10;
+DEX[24] = 11;
+DEX[25] = 11;
+DEX[26] = 12;
+DEX[27] = 12;
+DEX[28] = 13;
+DEX[29] = 13;
+Integer WIN[32768];
+Integer CLSYMS[128]; Integer CLLENS[128];
+Integer LSYMS[32768]; Integer LLENS[32768];
+Integer DSYMS[32768]; Integer DLENS[32768];
+Integer clh[19]; Integer hlens[320]; Integer hl[288]; Integer dl[32]; Integer cnt[16]; Integer nxt[16];
+String D = "__INSERT_TABLE__";
+String DX = D + "X";
+Integer dp = 0; Integer bb = 0; Integer bc = 0; Integer wp = 0; Integer BTM = 0; Integer BTX = 0;
+Integer hval(Char c)
+  If (c == '0') Return 0; End If (c == '1') Return 1; End If (c == '2') Return 2; End If (c == '3') Return 3; End
+  If (c == '4') Return 4; End If (c == '5') Return 5; End If (c == '6') Return 6; End If (c == '7') Return 7; End
+  If (c == '8') Return 8; End If (c == '9') Return 9; End If (c == 'a') Return 10; End If (c == 'b') Return 11; End
+  If (c == 'c') Return 12; End If (c == 'd') Return 13; End If (c == 'e') Return 14; End Return 15;
+End
+Integer rb() Integer b = hval(DX[dp]) * 16 + hval(DX[dp + 1]); dp += 2; Return b; End
+Void build_tree(Integer which, Integer n)
+  For (Integer i = 0 : i < 16 : i += 1) cnt[i] = 0; End
+  Integer maxb = 1;
+  For (Integer i = 0 : i < n : i += 1)
+    Integer ln = 0; If (which == 0) ln = clh[i]; Else If (which == 1) ln = hl[i]; Else ln = dl[i]; End End
+    If (ln > 0) cnt[ln] += 1; If (ln > maxb) maxb = ln; End End
+  End
+  Integer code = 0; nxt[0] = 0;
+  For (Integer b = 1 : b < 16 : b += 1) code = (code + cnt[b - 1]) * 2; nxt[b] = code; End
+  Integer sz = POW2[maxb];
+  For (Integer i = 0 : i < sz : i += 1)
+    If (which == 0) CLSYMS[i] = 0; CLLENS[i] = 0; Else If (which == 1) LSYMS[i] = 0; LLENS[i] = 0; Else DSYMS[i] = 0; DLENS[i] = 0; End End
+  End
+  For (Integer s = 0 : s < n : s += 1)
+    Integer ln = 0; If (which == 0) ln = clh[s]; Else If (which == 1) ln = hl[s]; Else ln = dl[s]; End End
+    If (ln > 0)
+      Integer c = nxt[ln]; nxt[ln] = c + 1; Integer rev = 0; Integer tc = c;
+      For (Integer k = 0 : k < ln : k += 1) rev = rev * 2 + (tc % 2); tc = tc / 2; End
+      Integer stp = POW2[ln]; Integer j = rev;
+      While (j < sz) If (which == 0) CLSYMS[j] = s; CLLENS[j] = ln; Else If (which == 1) LSYMS[j] = s; LLENS[j] = ln; Else DSYMS[j] = s; DLENS[j] = ln; End End j += stp; End
+    End
+  End
+  BTM = sz; BTX = maxb;
+End
+Void inflate_slot(Integer tgt)
+  dp = 0; Integer fidx = 0;
+  While (fidx < tgt) If (DX[dp] == 'X') fidx += 1; End dp += 1; End
+  dp += 4; bb = 0; bc = 0; wp = 0; String obuf = ""; Integer obuf_n = 0; Integer bfinal = 0;
+  While (bfinal == 0)
+    While (bc < 3) bb += rb() * POW2[bc]; bc += 8; End
+    bfinal = bb % 2; Integer btype = (bb / 2) % 4; bb = bb / 8; bc -= 3;
+    If (btype == 0)
+      Integer drp = bc % 8; If (drp > 0) bb = bb / POW2[drp]; bc -= drp; End
+      While (bc < 16) bb += rb() * POW2[bc]; bc += 8; End
+      Integer slen = bb % 65536; dp += 4; bb = 0; bc = 0;
+      For (Integer k = 0 : k < slen : k += 1)
+        Integer b = rb(); obuf += CHRS[b]; obuf_n += 1; If (obuf_n >= 512) Print(obuf); obuf = ""; obuf_n = 0; End
+        WIN[wp % 32768] = b; wp += 1;
+      End
+    Else
+      Integer hlit = 288; Integer hdist = 32;
+      If (btype == 1)
+        For (Integer i = 0 : i <= 143 : i += 1) hl[i] = 8; End For (Integer i = 144 : i <= 255 : i += 1) hl[i] = 9; End
+        For (Integer i = 256 : i <= 279 : i += 1) hl[i] = 7; End For (Integer i = 280 : i <= 287 : i += 1) hl[i] = 8; End
+        For (Integer i = 0 : i < 32 : i += 1) dl[i] = 5; End
+      Else
+        While (bc < 14) bb += rb() * POW2[bc]; bc += 8; End
+        hlit = (bb % 32) + 257; hdist = ((bb / 32) % 32) + 1; Integer hclen = ((bb / 1024) % 16) + 4; bb = bb / 16384; bc -= 14;
+        For (Integer i = 0 : i < 19 : i += 1) clh[i] = 0; End
+        For (Integer i = 0 : i < hclen : i += 1) While (bc < 3) bb += rb() * POW2[bc]; bc += 8; End clh[CLORD[i]] = bb % 8; bb = bb / 8; bc -= 3; End
+        build_tree(0, 19); Integer cmask = BTM; Integer cmax = BTX; Integer hi = 0; Integer tot = hlit + hdist;
+        While (hi < tot)
+          While (bc < cmax) If (DX[dp] != 'X') bb += rb() * POW2[bc]; End bc += 8; End
+          Integer sym = CLSYMS[bb % cmask]; Integer lbits = CLLENS[bb % cmask]; bb = bb / POW2[lbits]; bc -= lbits;
+          If (sym < 16) hlens[hi] = sym; hi += 1;
+          Else
+            Integer prev = 0; Integer rep = 0;
+            If (sym == 16)
+              If (hi > 0) prev = hlens[hi - 1]; End While (bc < 2) bb += rb() * POW2[bc]; bc += 8; End rep = 3 + (bb % 4); bb = bb / 4; bc -= 2;
+            Else
+              Integer exb = 3; Integer basev = 3; If (sym == 18) exb = 7; basev = 11; End
+              While (bc < exb) bb += rb() * POW2[bc]; bc += 8; End rep = basev + (bb % POW2[exb]); bb = bb / POW2[exb]; bc -= exb;
+            End
+            For (Integer k = 0 : k < rep : k += 1) hlens[hi] = prev; hi += 1; End
+          End
+        End
+        For (Integer i = 0 : i < hlit : i += 1) hl[i] = hlens[i]; End For (Integer i = 0 : i < hdist : i += 1) dl[i] = hlens[hlit + i]; End
+      End
+      build_tree(1, hlit); Integer lmask = BTM; Integer lmax = BTX;
+      build_tree(2, hdist); Integer dmask = BTM; Integer dmax = BTX;
+      Integer done_sym = 0;
+      While (done_sym == 0)
+        While (bc < lmax) If (DX[dp] != 'X') bb += rb() * POW2[bc]; End bc += 8; End
+        Integer sym = LSYMS[bb % lmask]; Integer lbits = LLENS[bb % lmask]; bb = bb / POW2[lbits]; bc -= lbits;
+        If (sym == 256) done_sym = 1;
+        Else
+          If (sym < 256)
+            obuf += CHRS[sym]; obuf_n += 1; If (obuf_n >= 512) Print(obuf); obuf = ""; obuf_n = 0; End
+            WIN[wp % 32768] = sym; wp += 1;
+          Else
+            Integer li = sym - 257; Integer exb = LEX[li]; Integer exv = 0;
+            If (exb > 0) While (bc < exb) bb += rb() * POW2[bc]; bc += 8; End exv = bb % POW2[exb]; bb = bb / POW2[exb]; bc -= exb; End
+            Integer mlen = LBASE[li] + exv;
+            While (bc < dmax) If (DX[dp] != 'X') bb += rb() * POW2[bc]; End bc += 8; End
+            Integer dsym = DSYMS[bb % dmask]; Integer dbits = DLENS[bb % dmask]; bb = bb / POW2[dbits]; bc -= dbits;
+            Integer dexb = DEX[dsym]; Integer dexv = 0;
+            If (dexb > 0) While (bc < dexb) bb += rb() * POW2[bc]; bc += 8; End dexv = bb % POW2[dexb]; bb = bb / POW2[dexb]; bc -= dexb; End
+            Integer mdist = DBASE[dsym] + dexv;
+            For (Integer k = 0 : k < mlen : k += 1)
+              Integer b = WIN[(wp - mdist) % 32768]; obuf += CHRS[b]; obuf_n += 1; If (obuf_n >= 512) Print(obuf); obuf = ""; obuf_n = 0; End
+              WIN[wp % 32768] = b; wp += 1;
+            End
+          End
+        End
+      End
+    End
+  End
+  If (obuf_n > 0) Print(obuf); End
+End
+inflate_slot(48); Print(D); inflate_slot(49);

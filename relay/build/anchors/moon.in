@@ -1,0 +1,37 @@
+d = '__INSERT_TABLE__'
+a = [x for x in d\gmatch '[^X]+']
+h = (s) ->
+ x = (s\gsub '..', (x) -> string.char tonumber x,16)
+ r = ''
+ i = 1
+ while i<=#x
+  if x\byte(i)>0
+   r = r .. x\sub(i,i)
+   i += 1
+  else
+   n = x\byte(i+1)*256 + x\byte(i+2)
+   j = #r - x\byte(i+3)*256 - x\byte(i+4)
+   r = r .. r\sub(j+1,j+n)
+   i += 5
+ r
+b = h(a[27]) .. d .. h(a[28])
+q = string.char 34
+v = {}
+flush = ->
+ if #v>0
+  io.write q, table.concat([v[j] for j=#v,1,-1]), q, string.rep(',',#v)
+  v = {}
+pat = '[^' .. string.char(128) .. '-' .. string.char(191) .. '][' .. string.char(128) .. '-' .. string.char(191) .. ']*'
+for c in b\gmatch pat
+ if c == q
+  flush!
+  io.write '94*2-,'
+ elseif c == '\n'
+  flush!
+  io.write '91+,'
+ else
+  v[#v+1] = c
+  if #v==128
+   flush!
+flush!
+io.write '@'

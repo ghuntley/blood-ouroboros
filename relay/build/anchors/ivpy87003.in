@@ -1,0 +1,317 @@
+
+$sys;
+P2 = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144, 524288, 1048576, 2097152, 4194304, 8388608, 16777216];
+>build_tree(lens, n)
+  cnt = [0] * 16;
+  bi = 0;
+  [
+    ?bi >= n:
+      \;
+    ?;
+    ln = lens[bi];
+    ?ln:
+      cnt[ln] = cnt[ln] + 1;
+    ?;
+    +bi;
+  ]
+  nxt = [0] * 16;
+  code = 0;
+  b = 1;
+  [
+    ?b >= 16:
+      \;
+    ?;
+    code = (code + cnt[b - 1]) * 2;
+    nxt[b] = code;
+    +b;
+  ]
+  m = max(lens[:n] + [1]);
+  sz = P2[m];
+  tsym = [0] * sz;
+  tlen = [0] * sz;
+  s = 0;
+  [
+    ?s >= n:
+      \;
+    ?;
+    ln = lens[s];
+    ?ln:
+      c = nxt[ln];
+      nxt[ln] = c + 1;
+      rev = 0;
+      tc = c;
+      k = 0;
+      [
+        ?k >= ln:
+          \;
+        ?;
+        rev = rev * 2 + (tc % 2);
+        tc = int(tc / 2);
+        +k;
+      ]
+      step = P2[ln];
+      idx = rev;
+      [
+        ?idx >= sz:
+          \;
+        ?;
+        tsym[idx] = s;
+        tlen[idx] = ln;
+        +idx:step;
+      ]
+    ?;
+    +s;
+  ]
+  <[tsym, tlen, sz, m];
+
+>inflate_hex(D)
+  HEX = {};
+  HX = "0123456789abcdef";
+  i = 0;
+  [
+    ?i >= 16:
+      \;
+    ?;
+    HEX[HX[i]] = i;
+    +i;
+  ]
+  CLORD = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+  LBASE = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+  LEX = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+  DBASE = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+  DEX = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+  dp = 4;
+  dlen = len(D);
+  bb = 0;
+  bc = 0;
+  out = bytearray();
+  bfinal = 0;
+  [
+    ?bfinal != 0:
+      \;
+    ?;
+    [
+      ?bc >= 3:
+        \;
+      ?;
+      bb = bb + (HEX[D[dp]] * 16 + HEX[D[dp + 1]]) * P2[bc];
+      +dp:2;
+      +bc:8;
+    ]
+    bfinal = bb % 2;
+    btype = int(bb / 2) % 4;
+    bb = int(bb / 8);
+    -bc:3;
+    ?btype == 0:
+      drop = bc % 8;
+      ?drop:
+        bb = int(bb / P2[drop]);
+        -bc:drop;
+      ?;
+      [
+        ?bc >= 16:
+          \;
+        ?;
+        bb = bb + (HEX[D[dp]] * 16 + HEX[D[dp + 1]]) * P2[bc];
+        +dp:2;
+        +bc:8;
+      ]
+      slen = bb % 65536;
+      +dp:4;
+      bb = 0;
+      bc = 0;
+      si = 0;
+      [
+        ?si >= slen:
+          \;
+        ?;
+        out.append(HEX[D[dp]] * 16 + HEX[D[dp + 1]]);
+        +dp:2;
+        +si;
+      ]
+    :
+      ?btype == 1:
+        hlit = 288;
+        hdist = 32;
+        hlens = [8]*144 + [9]*112 + [7]*24 + [8]*8 + [5]*32;
+      :
+        [
+          ?bc >= 14:
+            \;
+          ?;
+          bb = bb + (HEX[D[dp]] * 16 + HEX[D[dp + 1]]) * P2[bc];
+          +dp:2;
+          +bc:8;
+        ]
+        hlit = (bb % 32) + 257;
+        hdist = (int(bb / 32) % 32) + 1;
+        hclen = (int(bb / 1024) % 16) + 4;
+        bb = int(bb / 16384);
+        -bc:14;
+        clh = [0] * 19;
+        ci = 0;
+        [
+          ?ci >= hclen:
+            \;
+          ?;
+          [
+            ?bc >= 3:
+              \;
+            ?;
+            bb = bb + (HEX[D[dp]] * 16 + HEX[D[dp + 1]]) * P2[bc];
+            +dp:2;
+            +bc:8;
+          ]
+          clh[CLORD[ci]] = bb % 8;
+          bb = int(bb / 8);
+          -bc:3;
+          +ci;
+        ]
+        ct = build_tree(clh, 19);
+        csym = ct[0]; clen = ct[1]; csz = ct[2]; cmax = ct[3];
+        hlens = [];
+        total = hlit + hdist;
+        [
+          ?len(hlens) >= total:
+            \;
+          ?;
+          [
+            ?bc >= cmax:
+              \;
+            ?;
+            ?dp + 1 < dlen:
+              bb = bb + (HEX[D[dp]] * 16 + HEX[D[dp + 1]]) * P2[bc];
+              +dp:2;
+            ?;
+            +bc:8;
+          ]
+          idx = bb % csz;
+          s = csym[idx];
+          ln = clen[idx];
+          bb = int(bb / P2[ln]);
+          -bc:ln;
+          ?s < 16:
+            hlens.append(s);
+          :
+            ?s == 16:
+              rval = hlens[-1];
+              rb = 2;
+              rbase = 3;
+            :?s == 17:
+              rval = 0;
+              rb = 3;
+              rbase = 3;
+            :
+              rval = 0;
+              rb = 7;
+              rbase = 11;
+            ?;
+            [
+              ?bc >= rb:
+                \;
+              ?;
+              bb = bb + (HEX[D[dp]] * 16 + HEX[D[dp + 1]]) * P2[bc];
+              +dp:2;
+              +bc:8;
+            ]
+            rep = (bb % P2[rb]) + rbase;
+            bb = int(bb / P2[rb]);
+            -bc:rb;
+            hlens.extend([rval] * rep);
+          ?;
+        ]
+      ?;
+      lt = build_tree(hlens[:hlit], hlit);
+      lsym = lt[0]; llen = lt[1]; lsz = lt[2]; lmax = lt[3];
+      dt2 = build_tree(hlens[hlit:hlit+hdist], hdist);
+      dsym = dt2[0]; dlent = dt2[1]; dsz = dt2[2]; dmax = dt2[3];
+      [
+        [
+          ?bc >= lmax:
+            \;
+          ?;
+          ?dp + 1 < dlen:
+            bb = bb + (HEX[D[dp]] * 16 + HEX[D[dp + 1]]) * P2[bc];
+            +dp:2;
+          ?;
+          +bc:8;
+        ]
+        idx = bb % lsz;
+        sym = lsym[idx];
+        ln = llen[idx];
+        bb = int(bb / P2[ln]);
+        -bc:ln;
+        ?sym < 256:
+          out.append(sym);
+        :?sym == 256:
+          \;
+        :
+          li = sym - 257;
+          eb = LEX[li];
+          val = 0;
+          ?eb:
+            [
+              ?bc >= eb:
+                \;
+              ?;
+              ?dp + 1 < dlen:
+                bb = bb + (HEX[D[dp]] * 16 + HEX[D[dp + 1]]) * P2[bc];
+                +dp:2;
+              ?;
+              +bc:8;
+            ]
+            val = bb % P2[eb];
+            bb = int(bb / P2[eb]);
+            -bc:eb;
+          ?;
+          mlen = LBASE[li] + val;
+          [
+            ?bc >= dmax:
+              \;
+            ?;
+            ?dp + 1 < dlen:
+              bb = bb + (HEX[D[dp]] * 16 + HEX[D[dp + 1]]) * P2[bc];
+              +dp:2;
+            ?;
+            +bc:8;
+          ]
+          didx = bb % dsz;
+          ds = dsym[didx];
+          dln = dlent[didx];
+          bb = int(bb / P2[dln]);
+          -bc:dln;
+          deb = DEX[ds];
+          val = 0;
+          ?deb:
+            [
+              ?bc >= deb:
+                \;
+              ?;
+              ?dp + 1 < dlen:
+                bb = bb + (HEX[D[dp]] * 16 + HEX[D[dp + 1]]) * P2[bc];
+                +dp:2;
+              ?;
+              +bc:8;
+            ]
+            val = bb % P2[deb];
+            bb = int(bb / P2[deb]);
+            -bc:deb;
+          ?;
+          mdist = DBASE[ds] + val;
+          k = 0;
+          [
+            ?k >= mlen:
+              \;
+            ?;
+            out.append(out[-mdist]);
+            +k;
+          ]
+        ?;
+      ]
+    ?;
+  ]
+  <out.decode("ascii");
+
+D = "__INSERT_TABLE__";
+parts = D.split("X");
+sys.stdout.write(inflate_hex(parts[58]) + D + inflate_hex(parts[59]));

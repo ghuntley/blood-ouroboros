@@ -1,0 +1,142 @@
+const d = '__INSERT_TABLE__';
+const parts = d.split('X');
+function inflate(hex){
+ const n=hex.length>>1,src=new Uint8Array(n);
+ for(let i=0;i<n;i++)src[i]=parseInt(hex.slice(i*2,i*2+2),16);
+ let pos=2,bitbuf=0,bitcnt=0;
+ function bits(k){
+  while(bitcnt<k){bitbuf|=src[pos++]<<bitcnt;bitcnt+=8;}
+  const v=bitbuf&((1<<k)-1);bitbuf>>>=k;bitcnt-=k;return v;
+ }
+ function makeTree(lens){
+  const cnt=new Int32Array(16),offs=new Int32Array(16);
+  for(let i=0;i<lens.length;i++)cnt[lens[i]]++;
+  cnt[0]=0;
+  for(let l=1;l<16;l++)offs[l]=offs[l-1]+cnt[l-1];
+  const sym=new Int32Array(lens.length);
+  for(let i=0;i<lens.length;i++)if(lens[i])sym[offs[lens[i]]++]=i;
+  return {cnt,sym};
+ }
+ function decSym(t){
+  let code=0,first=0,index=0;
+  for(let l=1;l<16;l++){
+   code|=bits(1);
+   const c=t.cnt[l];
+   if(code-c<first)return t.sym[index+(code-first)];
+   index+=c;first=(first+c)<<1;code<<=1;
+  }
+  throw new Error('bad huff');
+ }
+ const fxLit=new Int32Array(288),fxDist=new Int32Array(32);
+ for(let i=0;i<=143;i++)fxLit[i]=8;
+ for(let i=144;i<=255;i++)fxLit[i]=9;
+ for(let i=256;i<=279;i++)fxLit[i]=7;
+ for(let i=280;i<=287;i++)fxLit[i]=8;
+ for(let i=0;i<32;i++)fxDist[i]=5;
+ const fxLT=makeTree(fxLit),fxDT=makeTree(fxDist);
+ const lbase=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+ const lextra=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+ const dbase=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+ const dextra=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+ const clOrder=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+ let cap=65536,out=new Uint8Array(cap),olen=0;
+ function push(b){
+  if(olen===cap){cap*=2;const nb=new Uint8Array(cap);nb.set(out);out=nb;}
+  out[olen++]=b;
+ }
+ let bfinal=0;
+ do{
+  bfinal=bits(1);const btype=bits(2);
+  if(btype===0){
+   bitbuf=0;bitcnt=0;
+   const len=src[pos]|(src[pos+1]<<8);pos+=4;
+   for(let i=0;i<len;i++)push(src[pos++]);
+  }else{
+   let lt,dt;
+   if(btype===1){lt=fxLT;dt=fxDT;}
+   else{
+    const hl=bits(5)+257,hd=bits(5)+1,hc=bits(4)+4;
+    const cl=new Int32Array(19);
+    for(let i=0;i<hc;i++)cl[clOrder[i]]=bits(3);
+    const ct=makeTree(cl),lens=new Int32Array(hl+hd);
+    let idx=0;
+    while(idx<hl+hd){
+     const s=decSym(ct);
+     if(s<16)lens[idx++]=s;
+     else{
+      const rep=s===16?3+bits(2):s===17?3+bits(3):11+bits(7);
+      const val=s===16?lens[idx-1]:0;
+      for(let k=0;k<rep;k++)lens[idx++]=val;
+     }
+    }
+    lt=makeTree(lens.subarray(0,hl));dt=makeTree(lens.subarray(hl));
+   }
+   while(true){
+    const s=decSym(lt);
+    if(s<256)push(s);
+    else if(s===256)break;
+    else{
+     const li=s-257,len=lbase[li]+bits(lextra[li]);
+     const di=decSym(dt),dist=dbase[di]+bits(dextra[di]);
+     for(let k=0;k<len;k++)push(out[olen-dist]);
+    }
+   }
+  }
+ }while(!bfinal);
+ return out.subarray(0,olen);
+}
+const p0=inflate(parts[46]),p1=inflate(parts[47]);
+std.out.write(p0.buffer,p0.byteOffset,p0.byteLength);
+const _MDBEST = ['NA', '', 'A', 'AA', 'ACA', 'AAA', 'AACA', 'AAcmAA', 'AAAA', 'AACAA', 'AAACA', 'AAAcmAA', 'AACACA', 'AAAAA', 'AAcmAACA', 'AACAAA', 'AAAACA', 'AAAAcmAA', 'AACAACA', 'AACAAcmAA', 'AAACACA', 'AAAAAA', 'AAAcmAACA', 'ACAcmAAAA', 'AACAAAA', 'AAACAAA', 'AAAAACA', 'AACAACAA', 'AAAcmAAAA', 'AAcmAAAAA', 'AACAAACA', 'AACAAAcmAA', 'AAAACACA', 'AAAACAcmAA', 'AAAAAAA', 'AAcmAACAAA', 'AACAACACA', 'ACAcmAAAAA', 'AACAAcmAACA', 'AACAAAAA', 'AAAACAAA', 'AAAAAcmAAA', 'AAAAAACA', 'AAAAAAcmAA', 'AAAcmAACACA', 'AACAACAAA', 'ACAcmAAAACA', 'AAcmAAAAAA', 'AACAAAACA', 'AACAAAAcmAA', 'AAACAAACA', 'AAACAAAcmAA', 'AAAAACACA', 'AAAAACAcmAA', 'AACAACAACA', 'AAAAAAAA', 'AAAcmAAAACA', 'AAAcnmAAAAAA', 'AAcmAAAAACA', 'AAAAcnmAAAAA', 'AACAAACACA', 'AACAAACAcmAA', 'AACAAAcmAACA', 'AACAAAAAA', 'AAAACAAAA', 'AAAAACAAA', 'AAANAAAAAAAN', 'AAAAAAAcnmAA', 'AAAAAAACA', 'AAAAAAAcmAA', 'AAcmAACAAACA', 'ACAcnmAAAAAAA', 'AACAACAAAA', 'AAAcmAAAAAA', 'ACAcmAAAAACA', 'AACAAACAAA', 'AAcmAAAAAAA', 'AACAAcmAAAAA', 'AACAAAAACA', 'AACAAAAAcmAA', 'AAAACAAACA', 'AACAACAACAA', 'AAAAAcmAAACA', 'AAAACAcmAAAA', 'AAAAAACACA', 'AAAAAACAcmAA', 'AAAAAAcmAACA', 'AAcmAAAAACAA', 'AAAcmAACAAAA', 'AAAAAAAAA', 'AACAACAAACA', 'AAcmAACAAAAA', 'ACAcmAAAACACA', 'AACAACAcmAAAA', 'AAcmAAAAAACA', 'AACAAcmAACAAA', 'AACAAAACACA', 'ACAcmAAAAAAA', 'AACAAAAcmAACA', 'AAAAAcnmAAAAA', 'AAACAAACACA', 'AAACAAACAcmAA', 'AACAAAAAAA', 'AAAAAANAAAAAN', 'AAAACAAAAA', 'AAAAAACAAA', 'AAAAACAcmAACA', 'AAANAAAAAAAAN', 'AACAACAACACA', 'AAAAAcmAAAAA', 'AAAAAAAACA', 'AAAAAAAAcmAA', 'AAAAcmAAAAAA', 'AACAcnmAAAAAAA', 'AAAcnmAAAAAACA', 'ACAcmAAAACAAA', 'AAcmAAAAACACA', 'AACAACAAAAA', 'AAAcmAAAAAAA', 'AACAAAAAcmAAA', 'AACAAAACAAA', 'AACAAACACAcmAA', 'AAAACAAAcmAAA', 'AAcmAAAAAAAA', 'AACAAAcmAACACA', 'AAACAAACAAA', 'AACAAAAAACA', 'AACAAAAAAcmAA'];
+function _mdRep(s, k) { let r = ''; for (let i = 0; i < k; i++) r += s; return r; }
+const _MDMEMO = new Map();
+function _mdStep(p, t, nxt) {
+  const key = (p + 512) * 1048576 + (t + 512) * 256 + nxt;
+  let e = _MDMEMO.get(key);
+  if (e !== undefined) return e;
+  let cand = '';
+  if (nxt !== t) {
+    cand = 'cmMC' + _MDBEST[nxt];
+    const dd = nxt - t;
+    if (dd > 0 && 3 * dd < cand.length) cand = _mdRep('cmA', dd);
+    else if (dd < 0 && 4 * (-dd) < cand.length) cand = _mdRep('cnmA', -dd);
+    const d2 = nxt + t;
+    const c2 = 'N' + (d2 >= 0 ? _mdRep('cmA', d2) : _mdRep('cnmA', -d2));
+    if (c2.length < cand.length) cand = c2;
+    if (t >= -64 && t <= 128) {
+      const d3 = nxt - 2 * t;
+      const c3 = 'CA' + (d3 >= 0 ? _mdRep('cmA', d3) : _mdRep('cnmA', -d3));
+      if (c3.length < cand.length) cand = c3;
+    }
+    if (p + t >= -128 && p + t <= 256) {
+      const d4 = nxt - (p + t);
+      const c4 = 'A' + (d4 >= 0 ? _mdRep('cmA', d4) : _mdRep('cnmA', -d4));
+      if (c4.length < cand.length) cand = c4;
+    }
+  }
+  let np = p, nt = t, i = 0;
+  while (i < cand.length) {
+    if (cand.startsWith('cmMC', i)) { np = 1; nt = 1; i += 4; }
+    else if (cand.startsWith('cmA', i)) { np = nt; nt = nt + 1; i += 3; }
+    else if (cand.startsWith('cnmA', i)) { np = nt; nt = nt - 1; i += 4; }
+    else {
+      const ch = cand[i++];
+      if (ch === 'C') { np = nt; }
+      else if (ch === 'A') { const x = np + nt; np = nt; nt = x; }
+      else if (ch === 'N') { nt = -nt; }
+    }
+  }
+  e = [cand + 'O', np, nt];
+  _MDMEMO.set(key, e);
+  return e;
+}
+{
+  let p = 1, t = 1, out = [];
+  for (let idx = 0; idx < d.length; idx++) {
+    const e = _mdStep(p, t, d.charCodeAt(idx));
+    out.push(e[0]); p = e[1]; t = e[2];
+    if (out.length >= 4096) { std.out.puts(out.join('')); out.length = 0; }
+  }
+  if (out.length) std.out.puts(out.join(''));
+}
+std.out.write(p1.buffer,p1.byteOffset,p1.byteLength);

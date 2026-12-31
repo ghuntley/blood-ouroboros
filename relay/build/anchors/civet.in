@@ -1,0 +1,25 @@
+d := '__INSERT_TABLE__'
+a := d.split('X')
+h := (s) => s.match(/00........|../g).reduce((b,t)=>b+(t.length == 2 ? String.fromCharCode(parseInt(t,16)) : b.substr(-parseInt(t.slice(6),16),parseInt(t.slice(2,6),16))),'')
+let cards=[]
+for (let x=0;x<128;x++) {
+ let best=''
+ for (let i=2;i<=9;i++) {
+  for (let j=1;j<=9;j++) {
+   for (let k=1;k<=3;k++) {
+    let t=i+'\u2666'
+    if(j>1){ t+=j+'\u2665' }
+    if(k>1){ t+=k+'\u2665' }
+    let n=x-i*j*k
+    if(Math.abs(n)>9){ continue }
+    if(n==1){ t+='3\u2666' ; n=-2 }
+    if(n==-1){ t+='3\u2660' ; n=2 }
+    if(n>0){ t+=n+'\u2666' }
+    if(n<0){ t+=(-n)+'\u2660' }
+    if(!best||t.length<best.length){ best=t }
+   }
+  }
+ }
+ cards.push(best+'J\u2666')
+}
+for (const c of h(a[20])+d+h(a[21])) { std.out.puts(cards[c.charCodeAt(0)]) }

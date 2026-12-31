@@ -22,6 +22,28 @@ A program in **Language 1** (`Blood`) writes a valid program in **Language 2**, 
 
 Huge respect to [@mametter](https://github.com/mame/quine-relay) for the original 128-language `quine-relay` that inspired this madness.
 
+## Docker
+
+A reproducible image with Python 3.12 and **Wasmer `7.6.0`** pre-installed is built automatically via GitHub Actions and published to GHCR:
+
+```bash
+docker pull ghcr.io/ghuntley/blood-ouroboros:latest
+docker run --rm -p 8764:8764 ghcr.io/ghuntley/blood-ouroboros:latest
+```
+
+Then open [http://127.0.0.1:8764/](http://127.0.0.1:8764/), or inspect the bundled toolchain and relay source:
+
+```bash
+docker run --rm ghcr.io/ghuntley/blood-ouroboros:latest wasmer --version
+```
+
+Build locally from source:
+
+```bash
+docker build -t blood-ouroboros .
+docker run --rm -p 8764:8764 blood-ouroboros
+```
+
 ## Run the Interactive Website Locally
 
 Run the interactive WebGL2 3D raymarched Ouroboros visualizer, `btop/htop` telemetry, 142 BPM SID mega-bass synth, and 9,502-language syntax explorer locally:
@@ -50,14 +72,18 @@ swift ../tools/mux_mp4.swift out/frames.rgb out/audio.wav \
 ## Repository Layout
 
 ```text
-relay/                  9,502-stage full.blood, core.blood, ids546, replay/audit scripts, SHA-256 manifest
+Dockerfile              Reproducible Python 3.12 + Wasmer 7.6.0 container image
+.github/workflows/      Automated Buildx build & push to ghcr.io/ghuntley/blood-ouroboros
+relay/                  9,502-stage full.blood, core.blood, ids546, replay/audit/probes scripts, SHA-256 manifests
+relay/build/            All 5,010 Python stage/wrapper/barrier/guard builder scripts + 89 anchor templates
+relay/drivers/          Offline replay drivers
 web/dist/               Standalone WebGL2 3D demoscene, syntax examples for all 9,502 languages, OG preview
 web/blood_trailer_alt/  Pure Blood 0.0.24 source for the 3D Warez / ghuntley.com 30s hype trailer
 web/blood_trailer/      Pure Blood 0.0.24 source for the classic C64 30s preview trailer
 web/tools/              Manifest exporter, COOP/COEP local dev server, Swift AVFoundation MP4 muxer
 ```
 
-*(The full 1,241-module offline Wasmer Wasm guest archive is 3.3 GB and is not committed to Git.)*
+*(The full 1,241-module compiled Wasmer Wasm guest archive (`guests/`) is 3.3 GB and is not committed to Git due to repository size limits.)*
 
 ---
 

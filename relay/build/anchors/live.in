@@ -1,0 +1,22 @@
+d='__INSERT_TABLE__'
+a=d.split('X')
+h = (s) ->
+  b = ''
+  i = 0
+  while i < s.length
+    c = parseInt(s.slice(i,i+2),16)
+    i += 2
+    if c
+      b += String.fromCharCode(c)
+    else
+      n = parseInt(s.slice(i,i+4),16)
+      j = b.length - parseInt(s.slice(i+4,i+8),16)
+      b += b.slice(j,j+n)
+      i += 8
+  b
+std.out.puts 'k`'
+for x in (h(a[34])+d+h(a[35])).split('')
+  std.out.puts '``s'.repeat(8)+'i'
+  for b in x.charCodeAt(0).toString(2).padStart(7,'0').split('')
+    std.out.puts (if b=='0' then '`kk' else '`ki')
+std.out.puts '`k`k```sii```sii``s``s`kski`````sii``s``s`ks``s`k`s`ks``s`k`s`k`s`ks``s`k`s``s`ks``s`kk``s`ks``s`kk``si`k``s`k`sik``s`k`s`k`s`k`s`kk``s``s`ks``s`k`s`ks``s`k`s`kk``s`k`s`ks``s`k`s`kk``s``s`ks``s`kk``sii`k`s``s`ksk`k`k``s`k`s``s``si`ki`k`s``s`ksk``s`kk``s``s`ksk`k``s``s`kski`k`k``s`k`s`k```s``s`kski```s``s`ksk``s``s`kski``s`k`sik``s`k`s`kk``s``s`ks``s`kk``s`ks``s`k`sik`kk`ki`ki'

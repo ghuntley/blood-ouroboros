@@ -1,0 +1,29 @@
+d = '__INSERT_TABLE__'
+a = d.split 'X'
+h = (s) ->
+  b = ''
+  i = 0
+  while i < s.length
+    c = parseInt(s.slice(i,i+2),16)
+    i += 2
+    if c
+      b += String.fromCharCode(c)
+    else
+      n = parseInt(s.slice(i,i+4),16)
+      j = b.length - parseInt(s.slice(i+4,i+8),16)
+      b += b.slice(j,j+n)
+      i += 8
+  b
+b = h(a[32])+d+h(a[33])
+u = String.fromCharCode 510
+w = String.fromCharCode 8338
+r = String.fromCharCode 9678
+t = String.fromCharCode 9711
+put = (v) -> 'O'+u.repeat(v-1)
+for x in 'main='.split('')
+  std.out.puts put(x.charCodeAt(0))+w
+std.out.puts put(48)+'O'+t
+for x in b.split('')
+  for c in x.charCodeAt(0).toString(2).padStart(8,'0').split('')
+    std.out.puts 'O'+r+(if c=='0' then '' else u)+w
+std.out.puts put(46)+w

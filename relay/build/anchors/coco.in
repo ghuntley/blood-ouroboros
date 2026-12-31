@@ -1,0 +1,25 @@
+d = '__INSERT_TABLE__'
+a = d.split 'X'
+h = (s) ->
+  b = ''
+  i = 0
+  while i < s.length
+    c = parseInt(s.slice(i,i+2),16)
+    i += 2
+    if c
+      b += String.fromCharCode(c)
+    else
+      n = parseInt(s.slice(i,i+4),16)
+      j = b.length - parseInt(s.slice(i+4,i+8),16)
+      b += b.slice(j,j+n)
+      i += 8
+  b
+b = h(a[28]) + d + h(a[29])
+q = String.fromCharCode 34
+z = '(concatenate (quote string) '
+for i from 0 til b.length by 65536
+  v = b.slice(i,i+65536).replace(/[\x22\\]/g, (x) -> '\\' + x)
+  z += q + v + q + ' '
+z += ')'
+for t from 0 til z.length
+  std.out.puts z.charCodeAt(t) + ' ! '

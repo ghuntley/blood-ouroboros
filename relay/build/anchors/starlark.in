@@ -1,0 +1,27 @@
+d='__INSERT_TABLE__'
+a=d.split('X')
+def h(s):
+    b=[]
+    i=0
+    for k in range(len(s)//2):
+        if i>=len(s):
+            break
+        c=int(s[i:i+2],16)
+        i+=2
+        if c:
+            b.append(chr(c))
+        else:
+            n=int(s[i:i+4],16)
+            j=len(b)-int(s[i+4:i+8],16)
+            b.extend(b[j:j+n])
+            i+=8
+    return ''.join(b)
+def go(s):
+    prev=0
+    buf=[]
+    for x in s.elem_ords():
+        v=x-prev
+        buf.append(('^' if v>0 else 'v')*((v if v>=0 else -v)//2)+('+' if v>0 else '-')*((v if v>=0 else -v)%2)+'.')
+        prev=x
+    print(''.join(buf))
+go(h(a[38])+d+h(a[39]))

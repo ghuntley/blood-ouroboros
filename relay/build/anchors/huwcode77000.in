@@ -1,0 +1,147 @@
+
+let CHRS = ["\0","\x01","\x02","\x03","\x04","\x05","\x06","\x07","\x08","\t","\n","\x0b","\x0c","\r","\x0e","\x0f","\x10","\x11","\x12","\x13","\x14","\x15","\x16","\x17","\x18","\x19","\x1a","\x1b","\x1c","\x1d","\x1e","\x1f"," ","!","\"","#","$","%","&","'","(",")","*","+",",","-",".","/","0","1","2","3","4","5","6","7","8","9",":",";","<","=",">","?","@","A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z","[","\\","]","^","_","`","a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z","{","|","}","~","\x7f","\x80","\x81","\x82","\x83","\x84","\x85","\x86","\x87","\x88","\x89","\x8a","\x8b","\x8c","\x8d","\x8e","\x8f","\x90","\x91","\x92","\x93","\x94","\x95","\x96","\x97","\x98","\x99","\x9a","\x9b","\x9c","\x9d","\x9e","\x9f","\xa0","\xa1","\xa2","\xa3","\xa4","\xa5","\xa6","\xa7","\xa8","\xa9","\xaa","\xab","\xac","\xad","\xae","\xaf","\xb0","\xb1","\xb2","\xb3","\xb4","\xb5","\xb6","\xb7","\xb8","\xb9","\xba","\xbb","\xbc","\xbd","\xbe","\xbf","\xc0","\xc1","\xc2","\xc3","\xc4","\xc5","\xc6","\xc7","\xc8","\xc9","\xca","\xcb","\xcc","\xcd","\xce","\xcf","\xd0","\xd1","\xd2","\xd3","\xd4","\xd5","\xd6","\xd7","\xd8","\xd9","\xda","\xdb","\xdc","\xdd","\xde","\xdf","\xe0","\xe1","\xe2","\xe3","\xe4","\xe5","\xe6","\xe7","\xe8","\xe9","\xea","\xeb","\xec","\xed","\xee","\xef","\xf0","\xf1","\xf2","\xf3","\xf4","\xf5","\xf6","\xf7","\xf8","\xf9","\xfa","\xfb","\xfc","\xfd","\xfe","\xff"];
+function hval(ch) {
+  let a = asc(ch);
+  if (a >= 48 && a <= 57) { return a - 48; }
+  return a - 87;
+}
+function idiv(a, b) { return (a - (a % b)) / b; }
+function find_slot(D, idx) {
+  let p = 0; let n = len(D); let cur = 0;
+  while (cur < idx && p < n) { if (D[p] == "X") { cur++; } p++; }
+  return p;
+}
+let LBASE = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+let LEX = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+let DBASE = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+let DEX = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+let CLORD = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+let POW2 = {}; let pv = 1;
+for (let i = 0; i <= 16; i++) { POW2[i] = pv; pv = pv * 2; }
+function build_tree(lens, n, tsym, tlen) {
+  let cnt = {}; let nxt = {};
+  for (let i = 0; i < 16; i++) { cnt[i] = 0; nxt[i] = 0; }
+  let maxl = 1;
+  for (let i = 0; i < n; i++) {
+    let ln = lens[i];
+    if (ln > 0) { cnt[ln] = cnt[ln] + 1; if (ln > maxl) { maxl = ln; } }
+  }
+  let code = 0;
+  for (let b = 1; b < 16; b++) { code = (code + cnt[b - 1]) * 2; nxt[b] = code; }
+  let sz = POW2[maxl];
+  for (let i = 0; i < sz; i++) { tsym[i] = 0; tlen[i] = 0; }
+  for (let s = 0; s < n; s++) {
+    let ln = lens[s];
+    if (ln > 0) {
+      let c = nxt[ln]; nxt[ln] = c + 1;
+      let rev = 0; let tc = c;
+      for (let k = 0; k < ln; k++) { rev = rev * 2 + (tc % 2); tc = idiv(tc, 2); }
+      let step = POW2[ln];
+      for (let idx = rev; idx < sz; idx = idx + step) { tsym[idx] = s; tlen[idx] = ln; }
+    }
+  }
+  let res = {}; res[0] = sz; res[1] = maxl; return res;
+}
+function inflate_slot(D, start) {
+  let dp = start + 4; let dlen = len(D);
+  let bb = 0; let bc = 0; let WIN = {}; let wp = 0; let bfinal = 0;
+  let LSYMS = {}; let LLENS = {}; let DSYMS = {}; let DLENS = {}; let CSYMS = {}; let CLENS = {};
+  let obuf = "";
+  while (bfinal == 0) {
+    while (bc < 3) { let bv = hval(D[dp]) * 16 + hval(D[dp+1]); dp = dp + 2; bb = bb + bv * POW2[bc]; bc = bc + 8; }
+    bfinal = bb % 2; let btype = idiv(bb, 2) % 4; bb = idiv(bb, 8); bc = bc - 3;
+    if (btype == 0) {
+      let drop = bc % 8; if (drop > 0) { bb = idiv(bb, POW2[drop]); bc = bc - drop; }
+      while (bc < 16) { let bv = hval(D[dp]) * 16 + hval(D[dp+1]); dp = dp + 2; bb = bb + bv * POW2[bc]; bc = bc + 8; }
+      let slen = bb % 65536; dp = dp + 4; bb = 0; bc = 0;
+      for (let k = 0; k < slen; k++) {
+        let bv = hval(D[dp]) * 16 + hval(D[dp+1]); dp = dp + 2;
+        obuf = obuf + CHRS[bv]; if (len(obuf) >= 4096) { print(obuf); obuf = ""; }
+        WIN[wp % 32768] = bv; wp = wp + 1;
+      }
+    } else {
+      let hlens = {}; let hlit = 288; let hdist = 32;
+      if (btype == 1) {
+        for (let i = 0; i < 144; i++) { hlens[i] = 8; }
+        for (let i = 144; i < 256; i++) { hlens[i] = 9; }
+        for (let i = 256; i < 280; i++) { hlens[i] = 7; }
+        for (let i = 280; i < 288; i++) { hlens[i] = 8; }
+        for (let i = 288; i < 320; i++) { hlens[i] = 5; }
+      } else {
+        while (bc < 14) { let bv = hval(D[dp]) * 16 + hval(D[dp+1]); dp = dp + 2; bb = bb + bv * POW2[bc]; bc = bc + 8; }
+        hlit = (bb % 32) + 257; hdist = (idiv(bb, 32) % 32) + 1; let hclen = (idiv(bb, 1024) % 16) + 4;
+        bb = idiv(bb, 16384); bc = bc - 14;
+        let clh = {}; for (let i = 0; i < 19; i++) { clh[i] = 0; }
+        for (let i = 0; i < hclen; i++) {
+          while (bc < 3) { let bv = hval(D[dp]) * 16 + hval(D[dp+1]); dp = dp + 2; bb = bb + bv * POW2[bc]; bc = bc + 8; }
+          clh[CLORD[i]] = bb % 8; bb = idiv(bb, 8); bc = bc - 3;
+        }
+        let cr = build_tree(clh, 19, CSYMS, CLENS); let cmask = cr[0]; let cmax = cr[1];
+        let total = hlit + hdist; let hi = 0;
+        while (hi < total) {
+          while (bc < cmax) {
+            if (dp + 1 < dlen && D[dp] != "X") { let bv = hval(D[dp]) * 16 + hval(D[dp+1]); dp = dp + 2; bb = bb + bv * POW2[bc]; }
+            bc = bc + 8;
+          }
+          let idx = bb % cmask; let s = CSYMS[idx]; let ln = CLENS[idx]; bb = idiv(bb, POW2[ln]); bc = bc - ln;
+          if (s < 16) { hlens[hi] = s; hi = hi + 1; }
+          else {
+            let rval = 0; let rb = 7; let rbase = 11;
+            if (s == 16) { rval = hlens[hi - 1]; rb = 2; rbase = 3; }
+            else if (s == 17) { rval = 0; rb = 3; rbase = 3; }
+            while (bc < rb) { let bv = hval(D[dp]) * 16 + hval(D[dp+1]); dp = dp + 2; bb = bb + bv * POW2[bc]; bc = bc + 8; }
+            let rep = (bb % POW2[rb]) + rbase; bb = idiv(bb, POW2[rb]); bc = bc - rb;
+            for (let k = 0; k < rep; k++) { hlens[hi] = rval; hi = hi + 1; }
+          }
+        }
+      }
+      let lr = build_tree(hlens, hlit, LSYMS, LLENS); let lmask = lr[0]; let lmax = lr[1];
+      let dl = {}; for (let i = 0; i < hdist; i++) { dl[i] = hlens[hlit + i]; }
+      let dr = build_tree(dl, hdist, DSYMS, DLENS); let dmask = dr[0]; let dmax = dr[1];
+      while (true) {
+        while (bc < lmax) {
+          if (dp + 1 < dlen && D[dp] != "X") { let bv = hval(D[dp]) * 16 + hval(D[dp+1]); dp = dp + 2; bb = bb + bv * POW2[bc]; }
+          bc = bc + 8;
+        }
+        let idx = bb % lmask; let sym = LSYMS[idx]; let ln = LLENS[idx]; bb = idiv(bb, POW2[ln]); bc = bc - ln;
+        if (sym < 256) { obuf = obuf + CHRS[sym]; if (len(obuf) >= 4096) { print(obuf); obuf = ""; } WIN[wp % 32768] = sym; wp = wp + 1; }
+        else if (sym == 256) { break; }
+        else {
+          let li = sym - 257; let eb = LEX[li]; let val = 0;
+          if (eb > 0) {
+            while (bc < eb) {
+              if (dp + 1 < dlen && D[dp] != "X") { let bv = hval(D[dp]) * 16 + hval(D[dp+1]); dp = dp + 2; bb = bb + bv * POW2[bc]; }
+              bc = bc + 8;
+            }
+            val = bb % POW2[eb]; bb = idiv(bb, POW2[eb]); bc = bc - eb;
+          }
+          let mlen = LBASE[li] + val;
+          while (bc < dmax) {
+            if (dp + 1 < dlen && D[dp] != "X") { let bv = hval(D[dp]) * 16 + hval(D[dp+1]); dp = dp + 2; bb = bb + bv * POW2[bc]; }
+            bc = bc + 8;
+          }
+          let didx = bb % dmask; let ds = DSYMS[didx]; let dln = DLENS[didx]; bb = idiv(bb, POW2[dln]); bc = bc - dln;
+          let deb = DEX[ds]; val = 0;
+          if (deb > 0) {
+            while (bc < deb) {
+              if (dp + 1 < dlen && D[dp] != "X") { let bv = hval(D[dp]) * 16 + hval(D[dp+1]); dp = dp + 2; bb = bb + bv * POW2[bc]; }
+              bc = bc + 8;
+            }
+            val = bb % POW2[deb]; bb = idiv(bb, POW2[deb]); bc = bc - deb;
+          }
+          let mdist = DBASE[ds] + val;
+          for (let k = 0; k < mlen; k++) {
+            let b = WIN[(wp - mdist) % 32768];
+            obuf = obuf + CHRS[b]; if (len(obuf) >= 4096) { print(obuf); obuf = ""; }
+            WIN[wp % 32768] = b; wp = wp + 1;
+          }
+        }
+      }
+    }
+  }
+  if (len(obuf) > 0) { print(obuf); }
+}
+let D = "__INSERT_TABLE__";
+inflate_slot(D, find_slot(D, 64));
+print(D);
+inflate_slot(D, find_slot(D, 65));

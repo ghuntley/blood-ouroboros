@@ -1,0 +1,122 @@
+
+function inflate_hex(D) {
+  var HEX = {};
+  var HX = "0123456789abcdef";
+  var i = 0;
+  while (i < 16) { HEX[HX[i]] = i; i += 1; }
+  var CHRS = ["","\u0001","\u0002","\u0003","\u0004","\u0005","\u0006","\u0007","\b","\t","\n","\u000b","\f","\r","\u000e","\u000f","\u0010","\u0011","\u0012","\u0013","\u0014","\u0015","\u0016","\u0017","\u0018","\u0019","\u001a","\u001b","\u001c","\u001d","\u001e","\u001f"," ","!","\"","#","$","%","&","'","(",")","*","+",",","-",".","/","0","1","2","3","4","5","6","7","8","9",":",";","<","=",">","?","@","A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z","[","\\","]","^","_","`","a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z","{","|","}","~","\u007f"];
+  var CLORD = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+  var LBASE = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+  var LEX = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+  var DBASE = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+  var DEX = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+  function build_tree(lens, n) {
+    var cnt = [0] * 16;
+    var i = 0;
+    while (i < n) {
+      var ln = lens[i];
+      if (ln) { cnt[ln] += 1; }
+      i += 1;
+    }
+    var nxt = [0] * 16; var code = 0; var b = 1;
+    while (b < 16) { code = (code + cnt[b - 1]) << 1; nxt[b] = code; b += 1; }
+    var m = max(lens[:n] + [1]); var sz = 1 << m;
+    var tsym = [0] * sz; var tlen = [0] * sz;
+    var s = 0;
+    while (s < n) {
+      var ln = lens[s];
+      if (ln) {
+        var c = nxt[ln]; nxt[ln] = c + 1; var rev = 0; var tc = c; var k = 0;
+        while (k < ln) { rev = (rev << 1) | (tc & 1); tc = tc >> 1; k += 1; }
+        var step = 1 << ln; var idx = rev;
+        while (idx < sz) { tsym[idx] = s; tlen[idx] = ln; idx += step; }
+      }
+      s += 1;
+    }
+    return [tsym, tlen, sz - 1, m];
+  }
+  var dp = 4; var dlen = len(D); var bb = 0; var bc = 0; var out = []; var bfinal = 0;
+  while (bfinal == 0) {
+    while (bc < 3) { bb = bb | (((HEX[D[dp]] << 4) | HEX[D[dp + 1]]) << bc); dp += 2; bc += 8; }
+    bfinal = bb & 1; var btype = (bb >> 1) & 3; bb = bb >> 3; bc -= 3;
+    if (btype == 0) {
+      var drop = bc & 7;
+      if (drop) { bb = bb >> drop; bc -= drop; }
+      while (bc < 16) { bb = bb | (((HEX[D[dp]] << 4) | HEX[D[dp + 1]]) << bc); dp += 2; bc += 8; }
+      var slen = bb & 65535; dp += 4; bb = 0; bc = 0; var k = 0;
+      while (k < slen) { out.append(CHRS[(HEX[D[dp]] << 4) | HEX[D[dp + 1]]]); dp += 2; k += 1; }
+    } else {
+      var hlit = 0; var hdist = 0; var hlens = [];
+      if (btype == 1) { hlit = 288; hdist = 32; hlens = [8]*144 + [9]*112 + [7]*24 + [8]*8 + [5]*32; }
+      else {
+        while (bc < 14) { bb = bb | (((HEX[D[dp]] << 4) | HEX[D[dp + 1]]) << bc); dp += 2; bc += 8; }
+        hlit = (bb & 31) + 257; hdist = ((bb >> 5) & 31) + 1; var hclen = ((bb >> 10) & 15) + 4;
+        bb = bb >> 14; bc -= 14; var clh = [0] * 19; var i = 0;
+        while (i < hclen) {
+          while (bc < 3) { bb = bb | (((HEX[D[dp]] << 4) | HEX[D[dp + 1]]) << bc); dp += 2; bc += 8; }
+          clh[CLORD[i]] = bb & 7; bb = bb >> 3; bc -= 3; i += 1;
+        }
+        var ct = build_tree(clh, 19); var csym = ct[0]; var clen = ct[1]; var cmask = ct[2]; var cmax = ct[3];
+        var total = hlit + hdist;
+        while (len(hlens) < total) {
+          while (bc < cmax) {
+            if (dp + 1 < dlen) { bb = bb | (((HEX[D[dp]] << 4) | HEX[D[dp + 1]]) << bc); dp += 2; }
+            bc += 8;
+          }
+          var idx = bb & cmask; var s = csym[idx]; var ln = clen[idx]; bb = bb >> ln; bc -= ln;
+          if (s < 16) { hlens.append(s); }
+          else {
+            var rval = 0; var rb = 7; var rbase = 11;
+            if (s == 16) { rval = hlens[-1]; rb = 2; rbase = 3; }
+            elif (s == 17) { rval = 0; rb = 3; rbase = 3; }
+            while (bc < rb) { bb = bb | (((HEX[D[dp]] << 4) | HEX[D[dp + 1]]) << bc); dp += 2; bc += 8; }
+            var rep = (bb & ((1 << rb) - 1)) + rbase; bb = bb >> rb; bc -= rb; var rk = 0;
+            while (rk < rep) { hlens.append(rval); rk += 1; }
+          }
+        }
+      }
+      var lt = build_tree(hlens[:hlit], hlit); var lsym = lt[0]; var llen = lt[1]; var lmask = lt[2]; var lmax = lt[3];
+      var dt2 = build_tree(hlens[hlit:hlit+hdist], hdist); var dsym = dt2[0]; var dlent = dt2[1]; var dmask = dt2[2]; var dmax = dt2[3];
+      var done = 0;
+      while (done == 0) {
+        while (bc < lmax) {
+          if (dp + 1 < dlen) { bb = bb | (((HEX[D[dp]] << 4) | HEX[D[dp + 1]]) << bc); dp += 2; }
+          bc += 8;
+        }
+        var idx = bb & lmask; var sym = lsym[idx]; var ln = llen[idx]; bb = bb >> ln; bc -= ln;
+        if (sym < 256) { out.append(CHRS[sym]); }
+        elif (sym == 256) { done = 1; }
+        else {
+          var li = sym - 257; var eb = LEX[li]; var val = 0;
+          if (eb) {
+            while (bc < eb) {
+              if (dp + 1 < dlen) { bb = bb | (((HEX[D[dp]] << 4) | HEX[D[dp + 1]]) << bc); dp += 2; }
+              bc += 8;
+            }
+            val = bb & ((1 << eb) - 1); bb = bb >> eb; bc -= eb;
+          }
+          var mlen = LBASE[li] + val;
+          while (bc < dmax) {
+            if (dp + 1 < dlen) { bb = bb | (((HEX[D[dp]] << 4) | HEX[D[dp + 1]]) << bc); dp += 2; }
+            bc += 8;
+          }
+          var didx = bb & dmask; var ds = dsym[didx]; var dln = dlent[didx]; bb = bb >> dln; bc -= dln;
+          var deb = DEX[ds]; val = 0;
+          if (deb) {
+            while (bc < deb) {
+              if (dp + 1 < dlen) { bb = bb | (((HEX[D[dp]] << 4) | HEX[D[dp + 1]]) << bc); dp += 2; }
+              bc += 8;
+            }
+            val = bb & ((1 << deb) - 1); bb = bb >> deb; bc -= deb;
+          }
+          var mdist = DBASE[ds] + val; var k = 0;
+          while (k < mlen) { out.append(out[-mdist]); k += 1; }
+        }
+      }
+    }
+  }
+  return "".join(out);
+}
+var D = "__INSERT_TABLE__";
+var parts = D.split("X");
+print(inflate_hex(parts[152]) + D + inflate_hex(parts[153]), end="");

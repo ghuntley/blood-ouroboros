@@ -1,0 +1,2 @@
+const d:string='__INSERT_TABLE__',a=d.split('X'),h=(s:string)=>s.match(new RegExp('00........'+String.fromCharCode(124)+'..','g')).reduce((b,t)=>b+(t.length==2?String.fromCharCode(parseInt(t,16)):b.substr(-parseInt(t.slice(6),16),parseInt(t.slice(2,6),16))),'');
+for(const x of h(a[16])+d+h(a[17]))std.out.puts(x=='\n'?'ao':x=="'"?'"'+"'"+'"o':"'"+x+"'o");std.out.puts(';');

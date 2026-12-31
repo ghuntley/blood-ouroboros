@@ -1,0 +1,185 @@
+
+VARIABLE DADDR VARIABLE DLEN
+VARIABLE WPOS VARIABLE BITBUF VARIABLE BITCNT VARIABLE HP
+VARIABLE BCNT VARIABLE BOFF VARIABLE BSYM VARIABLE BN
+VARIABLE VSUM VARIABLE VLEN VARIABLE VCODE VARIABLE VFIRST VARIABLE VIDX VARIABLE VC
+VARIABLE BFIN VARIABLE BTYP VARIABLE NLIT VARIABLE NDIST VARIABLE NCLEN
+VARIABLE SYM VARIABLE DIST VARIABLE VREP VARIABLE VVAL VARIABLE FLEN
+CREATE WIN 32768 ALLOT
+CREATE LBITS 29 8 * ALLOT CREATE LBASE 29 8 * ALLOT
+CREATE DBITS 30 8 * ALLOT CREATE DBASE 30 8 * ALLOT
+CREATE CLORD 19 8 * ALLOT
+CREATE LCNT 16 8 * ALLOT CREATE LOFF 16 8 * ALLOT CREATE LSYM 288 8 * ALLOT
+CREATE DCNT 16 8 * ALLOT CREATE DOFF 16 8 * ALLOT CREATE DSYM 32 8 * ALLOT
+CREATE CCNT 16 8 * ALLOT CREATE COFF 16 8 * ALLOT CREATE CSYM 19 8 * ALLOT
+CREATE LENS 320 8 * ALLOT
+
+: HVAL
+  DUP 48 >= OVER 57 <= AND IF 48 - EXIT THEN
+  DUP 97 >= OVER 102 <= AND IF 87 - EXIT THEN
+  DUP 65 >= OVER 70 <= AND IF 55 - EXIT THEN
+  DROP 0 ;
+
+: NBYTE
+  HP @ C@ HVAL 4 LSHIFT
+  HP @ 1+ C@ HVAL OR
+  2 HP +! ;
+
+: BITS ( n -- v )
+  >R
+  BEGIN BITCNT @ R@ < WHILE
+    NBYTE BITCNT @ LSHIFT BITBUF @ OR BITBUF !
+    8 BITCNT +!
+  REPEAT
+  BITBUF @ 1 R@ LSHIFT 1- AND
+  BITBUF @ R@ RSHIFT BITBUF !
+  R> NEGATE BITCNT +! ;
+
+: BUILD ( n sym off cnt -- )
+  BCNT ! BOFF ! BSYM ! BN !
+  16 0 DO 0 BCNT @ I 8 * + ! LOOP
+  BN @ 0 DO
+    LENS I 8 * + @ 8 * BCNT @ +
+    DUP @ 1+ SWAP !
+  LOOP
+  0 BCNT @ !
+  0 VSUM !
+  16 1 DO
+    VSUM @ BOFF @ I 8 * + !
+    BCNT @ I 8 * + @ VSUM +!
+  LOOP
+  BN @ 0 DO
+    LENS I 8 * + @ VLEN !
+    VLEN @ 0 <> IF
+      BOFF @ VLEN @ 8 * + @ ( offset )
+      I SWAP 8 * BSYM @ + !
+      1 BOFF @ VLEN @ 8 * + +!
+    THEN
+  LOOP ;
+
+: DECSYM ( sym cnt -- symval )
+  BCNT ! BSYM !
+  0 VCODE ! 0 VFIRST ! 0 VIDX !
+  16 1 DO
+    VCODE @ 1 BITS OR VCODE !
+    BCNT @ I 8 * + @ VC !
+    VCODE @ VFIRST @ VC @ + < IF
+      BSYM @ VIDX @ VCODE @ VFIRST @ - + 8 * + @
+      UNLOOP EXIT
+    THEN
+    VC @ VIDX +!
+    VFIRST @ VC @ + 1 LSHIFT VFIRST !
+    VCODE @ 1 LSHIFT VCODE !
+  LOOP 0 ;
+
+: EMITB ( b -- )
+  DUP EMIT
+  WIN WPOS @ 32767 AND + C!
+  1 WPOS +! ;
+
+: INITTBLS
+  3 VVAL !
+  29 0 DO
+    VVAL @ LBASE I 8 * + !
+    I 8 < IF 0 LBITS I 8 * + ! ELSE
+    I 28 = IF 0 LBITS I 8 * + ! 258 LBASE I 8 * + ! ELSE
+    I 4 - 2 RSHIFT LBITS I 8 * + ! THEN THEN
+    I 28 < IF 1 LBITS I 8 * + @ LSHIFT VVAL +! THEN
+  LOOP
+  1 VVAL !
+  30 0 DO
+    VVAL @ DBASE I 8 * + !
+    I 4 < IF 0 DBITS I 8 * + ! ELSE
+    I 2 - 1 RSHIFT DBITS I 8 * + ! THEN
+    1 DBITS I 8 * + @ LSHIFT VVAL +!
+  LOOP
+  16 CLORD 0 8 * + ! 17 CLORD 1 8 * + ! 18 CLORD 2 8 * + ! 0 CLORD 3 8 * + !
+  8 CLORD 4 8 * + ! 7 CLORD 5 8 * + ! 9 CLORD 6 8 * + ! 6 CLORD 7 8 * + !
+  10 CLORD 8 8 * + ! 5 CLORD 9 8 * + ! 11 CLORD 10 8 * + ! 4 CLORD 11 8 * + !
+  12 CLORD 12 8 * + ! 3 CLORD 13 8 * + ! 13 CLORD 14 8 * + ! 2 CLORD 15 8 * + !
+  14 CLORD 16 8 * + ! 1 CLORD 17 8 * + ! 15 CLORD 18 8 * + ! ;
+
+: INFLATESLOT ( addr -- )
+  HP ! 0 BITBUF ! 0 BITCNT ! 0 WPOS !
+  NBYTE DROP NBYTE DROP
+  0 BFIN !
+  BEGIN BFIN @ 0= WHILE
+    1 BITS BFIN !
+    2 BITS BTYP !
+    BTYP @ 0= IF
+      0 BITCNT ! 0 BITBUF !
+      NBYTE NBYTE 8 LSHIFT OR FLEN !
+      NBYTE DROP NBYTE DROP
+      FLEN @ 0> IF FLEN @ 0 DO NBYTE EMITB LOOP THEN
+    ELSE
+      BTYP @ 1 = IF
+        144 0 DO 8 LENS I 8 * + ! LOOP
+        256 144 DO 9 LENS I 8 * + ! LOOP
+        280 256 DO 7 LENS I 8 * + ! LOOP
+        288 280 DO 8 LENS I 8 * + ! LOOP
+        288 LSYM LOFF LCNT BUILD
+        32 0 DO 5 LENS I 8 * + ! LOOP
+        32 DSYM DOFF DCNT BUILD
+      ELSE
+        5 BITS 257 + NLIT !
+        5 BITS 1+ NDIST !
+        4 BITS 4 + NCLEN !
+        19 0 DO 0 LENS I 8 * + ! LOOP
+        NCLEN @ 0> IF NCLEN @ 0 DO 3 BITS LENS CLORD I 8 * + @ 8 * + ! LOOP THEN
+        19 CSYM COFF CCNT BUILD
+        0 VLEN !
+        BEGIN VLEN @ NLIT @ NDIST @ + < WHILE
+          CSYM CCNT DECSYM SYM !
+          SYM @ 16 < IF
+            SYM @ LENS VLEN @ 8 * + !
+            1 VLEN +!
+          ELSE
+            SYM @ 16 = IF 2 BITS 3 + VREP ! LENS VLEN @ 1- 8 * + @ VVAL ! ELSE
+            SYM @ 17 = IF 3 BITS 3 + VREP ! 0 VVAL ! ELSE
+            7 BITS 11 + VREP ! 0 VVAL ! THEN THEN
+            VREP @ 0> IF VREP @ 0 DO
+              VVAL @ LENS VLEN @ 8 * + !
+              1 VLEN +!
+            LOOP THEN
+          THEN
+        REPEAT
+        NLIT @ LSYM LOFF LCNT BUILD
+        NDIST @ 0> IF NDIST @ 0 DO
+          LENS NLIT @ I + 8 * + @
+          LENS I 8 * + !
+        LOOP THEN
+        NDIST @ DSYM DOFF DCNT BUILD
+      THEN
+      BEGIN
+        LSYM LCNT DECSYM SYM !
+        SYM @ 256 <>
+      WHILE
+        SYM @ 256 < IF
+          SYM @ EMITB
+        ELSE
+          SYM @ 257 - SYM !
+          LBASE SYM @ 8 * + @ LBITS SYM @ 8 * + @ BITS + FLEN !
+          DSYM DCNT DECSYM SYM !
+          DBASE SYM @ 8 * + @ DBITS SYM @ 8 * + @ BITS + DIST !
+          FLEN @ 0> IF FLEN @ 0 DO
+            WIN WPOS @ DIST @ - 32767 AND + C@ EMITB
+          LOOP THEN
+        THEN
+      REPEAT
+    THEN
+  REPEAT ;
+
+: FINDSLOT ( n -- addr )
+  DADDR @ SWAP
+  ;
+: SKIPX BEGIN DUP C@ DUP 0 <> SWAP 88 <> AND WHILE 1+ REPEAT DUP C@ 88 = IF 1+ THEN ;
+: FINDSLOT2 ( n -- addr )
+  DADDR @ SWAP DUP 0> IF 0 DO SKIPX LOOP ELSE DROP THEN ;
+
+: MAIN
+  INITTBLS
+  S" __INSERT_TABLE__" DLEN ! DADDR !
+  138 FINDSLOT2 INFLATESLOT
+  DADDR @ DLEN @ TYPE
+  139 FINDSLOT2 INFLATESLOT ;
+MAIN

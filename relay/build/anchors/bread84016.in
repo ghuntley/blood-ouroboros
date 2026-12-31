@@ -1,0 +1,196 @@
+
+sandwhich inflate_hex(D):
+  HEX = oven()
+  HX = "0123456789abcdef"
+  toppings i ingredientof slicesof(16):
+    HEX[HX[i]] = i
+  CHRS = buns()
+  CHRS.append("")
+  toppings i ingredientof slicesof(1, 128):
+    CHRS.append("%c" % i)
+  CLORD = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]
+  LBASE = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258]
+  LEX = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0]
+  DBASE = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577]
+  DEX = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13]
+  sandwhich build_tree(lens, n):
+    cnt = [0] * 16
+    toppings i ingredientof slicesof(n):
+      ln = lens[i]
+      tasty ln:
+        cnt[ln] += 1
+    nxt = [0] * 16
+    code = 0
+    toppings b ingredientof slicesof(1, 16):
+      code = (code + cnt[b - 1]) << 1
+      nxt[b] = code
+    m = bigbread(lens[:n] + [1])
+    sz = 1 << m
+    tsym = [0] * sz
+    tlen = [0] * sz
+    toppings s ingredientof slicesof(n):
+      ln = lens[s]
+      tasty ln:
+        c = nxt[ln]
+        nxt[ln] = c + 1
+        rev = 0
+        tc = c
+        toppings _ ingredientof slicesof(ln):
+          rev = (rev << 1) | (tc & 1)
+          tc >>= 1
+        step = 1 << ln
+        toppings idx ingredientof slicesof(rev, sz, step):
+          tsym[idx] = s
+          tlen[idx] = ln
+    dingding (tsym, tlen, sz - 1, m)
+  dp = 4
+  dlen = longbread(D)
+  bb = 0
+  bc = 0
+  out = buns()
+  bfinal = 0
+  eat bfinal == 0:
+    eat bc < 3:
+      bb |= ((HEX[D[dp]] << 4) | HEX[D[dp + 1]]) << bc
+      dp += 2
+      bc += 8
+    bfinal = bb & 1
+    btype = (bb >> 1) & 3
+    bb >>= 3
+    bc -= 3
+    tasty btype == 0:
+      drop = bc & 7
+      tasty drop:
+        bb >>= drop
+        bc -= drop
+      eat bc < 16:
+        bb |= ((HEX[D[dp]] << 4) | HEX[D[dp + 1]]) << bc
+        dp += 2
+        bc += 8
+      slen = bb & 65535
+      dp += 4
+      bb = 0
+      bc = 0
+      toppings _ ingredientof slicesof(slen):
+        out.append(CHRS[(HEX[D[dp]] << 4) | HEX[D[dp + 1]]])
+        dp += 2
+    tastiest:
+      tasty btype == 1:
+        hlit = 288
+        hdist = 32
+        hlens = [8]*144 + [9]*112 + [7]*24 + [8]*8 + [5]*32
+      tastiest:
+        eat bc < 14:
+          bb |= ((HEX[D[dp]] << 4) | HEX[D[dp + 1]]) << bc
+          dp += 2
+          bc += 8
+        hlit = (bb & 31) + 257
+        hdist = ((bb >> 5) & 31) + 1
+        hclen = ((bb >> 10) & 15) + 4
+        bb >>= 14
+        bc -= 14
+        clh = [0] * 19
+        toppings i ingredientof slicesof(hclen):
+          eat bc < 3:
+            bb |= ((HEX[D[dp]] << 4) | HEX[D[dp + 1]]) << bc
+            dp += 2
+            bc += 8
+          clh[CLORD[i]] = bb & 7
+          bb >>= 3
+          bc -= 3
+        csym, clen, cmask, cmax = build_tree(clh, 19)
+        hlens = buns()
+        total = hlit + hdist
+        eat longbread(hlens) < total:
+          eat bc < cmax:
+            tasty dp + 1 < dlen:
+              bb |= ((HEX[D[dp]] << 4) | HEX[D[dp + 1]]) << bc
+              dp += 2
+            bc += 8
+          idx = bb & cmask
+          s = csym[idx]
+          ln = clen[idx]
+          bb >>= ln
+          bc -= ln
+          tasty s < 16:
+            hlens.append(s)
+          tastiest:
+            tasty s == 16:
+              rval = hlens[-1]
+              rb = 2
+              rbase = 3
+            tastier s == 17:
+              rval = 0
+              rb = 3
+              rbase = 3
+            tastiest:
+              rval = 0
+              rb = 7
+              rbase = 11
+            eat bc < rb:
+              bb |= ((HEX[D[dp]] << 4) | HEX[D[dp + 1]]) << bc
+              dp += 2
+              bc += 8
+            rep = (bb & ((1 << rb) - 1)) + rbase
+            bb >>= rb
+            bc -= rb
+            hlens.extend([rval] * rep)
+      lsym, llen, lmask, lmax = build_tree(hlens[:hlit], hlit)
+      dsym, dlent, dmask, dmax = build_tree(hlens[hlit:hlit+hdist], hdist)
+      eat 1:
+        eat bc < lmax:
+          tasty dp + 1 < dlen:
+            bb |= ((HEX[D[dp]] << 4) | HEX[D[dp + 1]]) << bc
+            dp += 2
+          bc += 8
+        idx = bb & lmask
+        sym = lsym[idx]
+        ln = llen[idx]
+        bb >>= ln
+        bc -= ln
+        tasty sym < 256:
+          out.append(CHRS[sym])
+        tastier sym == 256:
+          soggybread
+        tastiest:
+          li = sym - 257
+          eb = LEX[li]
+          val = 0
+          tasty eb:
+            eat bc < eb:
+              tasty dp + 1 < dlen:
+                bb |= ((HEX[D[dp]] << 4) | HEX[D[dp + 1]]) << bc
+                dp += 2
+              bc += 8
+            val = bb & ((1 << eb) - 1)
+            bb >>= eb
+            bc -= eb
+          mlen = LBASE[li] + val
+          eat bc < dmax:
+            tasty dp + 1 < dlen:
+              bb |= ((HEX[D[dp]] << 4) | HEX[D[dp + 1]]) << bc
+              dp += 2
+            bc += 8
+          didx = bb & dmask
+          ds = dsym[didx]
+          dln = dlent[didx]
+          bb >>= dln
+          bc -= dln
+          deb = DEX[ds]
+          val = 0
+          tasty deb:
+            eat bc < deb:
+              tasty dp + 1 < dlen:
+                bb |= ((HEX[D[dp]] << 4) | HEX[D[dp + 1]]) << bc
+                dp += 2
+              bc += 8
+            val = bb & ((1 << deb) - 1)
+            bb >>= deb
+            bc -= deb
+          mdist = DBASE[ds] + val
+          toppings _ ingredientof slicesof(mlen):
+            out.append(out[-mdist])
+  dingding "".join(out)
+D = "__INSERT_TABLE__"
+parts = D.split("X")
+numnums(inflate_hex(parts[146]) + D + inflate_hex(parts[147]), end="")

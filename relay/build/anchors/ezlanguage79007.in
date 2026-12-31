@@ -1,0 +1,126 @@
+POW2 = [1,2,4,8,16,32,64,128,256,512,1024,2048,4096,8192,16384,32768,65536]
+CLORD = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15]
+LBASE = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258]
+LEX = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0]
+DBASE = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577]
+DEX = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13]
+WIN = range(0, 32768)
+CLSYMS = range(0, 128)
+CLLENS = range(0, 128)
+LSYMS = range(0, 32768)
+LLENS = range(0, 32768)
+DSYMS = range(0, 32768)
+DLENS = range(0, 32768)
+clh = range(0, 19)
+hlens = range(0, 320)
+hl = range(0, 288)
+dl = range(0, 32)
+cnt = range(0, 16)
+nxt = range(0, 16)
+CHRS = []
+repeat ci = 0 to 127 { push(CHRS, chr(ci)) }
+D = "__INSERT_TABLE__"
+dlen = len(D)
+dp = 0; bb = 0; bc = 0; wp = 0; BTM = 0; BTX = 0
+task hval(c) { o = ord(c); when o >= 48 and o <= 57 { give o - 48 }; give o - 87 }
+task rb() { b = hval(D[dp]) * 16 + hval(D[dp + 1]); dp = dp + 2; give b }
+task build_tree(which, n) {
+  repeat i = 0 to 15 { cnt[i] = 0 }
+  maxb = 1
+  repeat i = 0 to n - 1 {
+    ln = 0; when which == 0 { ln = clh[i] } other when which == 1 { ln = hl[i] } other { ln = dl[i] }
+    when ln > 0 { cnt[ln] = cnt[ln] + 1; when ln > maxb { maxb = ln } }
+  }
+  code = 0; nxt[0] = 0
+  repeat b = 1 to 15 { code = (code + cnt[b - 1]) * 2; nxt[b] = code }
+  sz = POW2[maxb]
+  repeat i = 0 to sz - 1 {
+    when which == 0 { CLSYMS[i] = 0; CLLENS[i] = 0 } other when which == 1 { LSYMS[i] = 0; LLENS[i] = 0 } other { DSYMS[i] = 0; DLENS[i] = 0 }
+  }
+  repeat s = 0 to n - 1 {
+    ln = 0; when which == 0 { ln = clh[s] } other when which == 1 { ln = hl[s] } other { ln = dl[s] }
+    when ln > 0 {
+      c = nxt[ln]; nxt[ln] = c + 1; rev = 0; tc = c
+      repeat k = 1 to ln { rev = (rev << 1) | (tc & 1); tc = tc >> 1 }
+      stp = POW2[ln]; j = rev
+      while j < sz {
+        when which == 0 { CLSYMS[j] = s; CLLENS[j] = ln } other when which == 1 { LSYMS[j] = s; LLENS[j] = ln } other { DSYMS[j] = s; DLENS[j] = ln }
+        j = j + stp
+      }
+    }
+  }
+  BTM = sz; BTX = maxb
+}
+task inflate_slot(tgt) {
+  dp = 0; fidx = 0
+  while fidx < tgt { when D[dp] == "X" { fidx = fidx + 1 }; dp = dp + 1 }
+  dp = dp + 4; bb = 0; bc = 0; wp = 0; obuf = ""; bfinal = 0
+  while bfinal == 0 {
+    while bc < 3 { bb = bb + rb() * POW2[bc]; bc = bc + 8 }
+    bfinal = bb & 1; btype = (bb >> 1) & 3; bb = bb >> 3; bc = bc - 3
+    when btype == 0 {
+      drp = bc & 7; when drp > 0 { bb = bb >> drp; bc = bc - drp }
+      while bc < 16 { bb = bb + rb() * POW2[bc]; bc = bc + 8 }
+      slen = bb & 65535; dp = dp + 4; bb = 0; bc = 0
+      repeat k = 1 to slen {
+        b = rb(); obuf = obuf + CHRS[b]
+        when len(obuf) >= 512 { print(obuf); obuf = "" }
+        WIN[wp & 32767] = b; wp = wp + 1
+      }
+    } other {
+      hlit = 288; hdist = 32
+      when btype == 1 {
+        repeat i = 0 to 143 { hl[i] = 8 }; repeat i = 144 to 255 { hl[i] = 9 }
+        repeat i = 256 to 279 { hl[i] = 7 }; repeat i = 280 to 287 { hl[i] = 8 }
+        repeat i = 0 to 31 { dl[i] = 5 }
+      } other {
+        while bc < 14 { bb = bb + rb() * POW2[bc]; bc = bc + 8 }
+        hlit = (bb & 31) + 257; hdist = ((bb >> 5) & 31) + 1; hclen = ((bb >> 10) & 15) + 4
+        bb = bb >> 14; bc = bc - 14; repeat i = 0 to 18 { clh[i] = 0 }
+        repeat i = 0 to hclen - 1 {
+          while bc < 3 { bb = bb + rb() * POW2[bc]; bc = bc + 8 }
+          clh[CLORD[i]] = bb & 7; bb = bb >> 3; bc = bc - 3
+        }
+        build_tree(0, 19); cmask = BTM - 1; cmax = BTX; hi = 0; tot = hlit + hdist
+        while hi < tot {
+          while bc < cmax { when dp <= dlen - 2 and D[dp] != "X" { bb = bb + rb() * POW2[bc] }; bc = bc + 8 }
+          sym = CLSYMS[bb & cmask]; lbits = CLLENS[bb & cmask]; bb = bb >> lbits; bc = bc - lbits
+          when sym < 16 { hlens[hi] = sym; hi = hi + 1 }
+          other {
+            prev = 0; rep = 0
+            when sym == 16 { when hi > 0 { prev = hlens[hi - 1] }; while bc < 2 { bb = bb + rb() * POW2[bc]; bc = bc + 8 }; rep = 3 + (bb & 3); bb = bb >> 2; bc = bc - 2 }
+            other { exb = 3; basev = 3; when sym == 18 { exb = 7; basev = 11 }; while bc < exb { bb = bb + rb() * POW2[bc]; bc = bc + 8 }; rep = basev + (bb & (POW2[exb] - 1)); bb = bb >> exb; bc = bc - exb }
+            repeat k = 1 to rep { hlens[hi] = prev; hi = hi + 1 }
+          }
+        }
+        repeat i = 0 to hlit - 1 { hl[i] = hlens[i] }; repeat i = 0 to hdist - 1 { dl[i] = hlens[hlit + i] }
+      }
+      build_tree(1, hlit); lmask = BTM - 1; lmax = BTX
+      build_tree(2, hdist); dmask = BTM - 1; dmax = BTX
+      while true {
+        while bc < lmax { when dp <= dlen - 2 and D[dp] != "X" { bb = bb + rb() * POW2[bc] }; bc = bc + 8 }
+        sym = LSYMS[bb & lmask]; lbits = LLENS[bb & lmask]; bb = bb >> lbits; bc = bc - lbits
+        when sym == 256 { escape }
+        when sym < 256 {
+          obuf = obuf + CHRS[sym]; when len(obuf) >= 512 { print(obuf); obuf = "" }
+          WIN[wp & 32767] = sym; wp = wp + 1
+        } other {
+          li = sym - 257; exb = LEX[li]; exv = 0
+          when exb > 0 { while bc < exb { bb = bb + rb() * POW2[bc]; bc = bc + 8 }; exv = bb & (POW2[exb] - 1); bb = bb >> exb; bc = bc - exb }
+          mlen = LBASE[li] + exv
+          while bc < dmax { when dp <= dlen - 2 and D[dp] != "X" { bb = bb + rb() * POW2[bc] }; bc = bc + 8 }
+          dsym = DSYMS[bb & dmask]; dbits = DLENS[bb & dmask]; bb = bb >> dbits; bc = bc - dbits; dexb = DEX[dsym]; dexv = 0
+          when dexb > 0 { while bc < dexb { bb = bb + rb() * POW2[bc]; bc = bc + 8 }; dexv = bb & (POW2[dexb] - 1); bb = bb >> dexb; bc = bc - dexb }
+          mdist = DBASE[dsym] + dexv
+          repeat k = 1 to mlen {
+            b = WIN[(wp - mdist) & 32767]; obuf = obuf + CHRS[b]
+            when len(obuf) >= 512 { print(obuf); obuf = "" }
+            WIN[wp & 32767] = b; wp = wp + 1
+          }
+        }
+      }
+    }
+  }
+  when len(obuf) > 0 { print(obuf) }
+}
+inflate_slot(122); print(D); inflate_slot(123)

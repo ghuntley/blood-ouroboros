@@ -1,0 +1,511 @@
+DIM POW2(17)
+LET POW2(0) = 1
+LET POW2(1) = 2
+LET POW2(2) = 4
+LET POW2(3) = 8
+LET POW2(4) = 16
+LET POW2(5) = 32
+LET POW2(6) = 64
+LET POW2(7) = 128
+LET POW2(8) = 256
+LET POW2(9) = 512
+LET POW2(10) = 1024
+LET POW2(11) = 2048
+LET POW2(12) = 4096
+LET POW2(13) = 8192
+LET POW2(14) = 16384
+LET POW2(15) = 32768
+LET POW2(16) = 65536
+DIM CLASC(19)
+LET CLASC(0) = 16
+LET CLASC(1) = 17
+LET CLASC(2) = 18
+LET CLASC(3) = 0
+LET CLASC(4) = 8
+LET CLASC(5) = 7
+LET CLASC(6) = 9
+LET CLASC(7) = 6
+LET CLASC(8) = 10
+LET CLASC(9) = 5
+LET CLASC(10) = 11
+LET CLASC(11) = 4
+LET CLASC(12) = 12
+LET CLASC(13) = 3
+LET CLASC(14) = 13
+LET CLASC(15) = 2
+LET CLASC(16) = 14
+LET CLASC(17) = 1
+LET CLASC(18) = 15
+DIM LBASE(29)
+LET LBASE(0) = 3
+LET LBASE(1) = 4
+LET LBASE(2) = 5
+LET LBASE(3) = 6
+LET LBASE(4) = 7
+LET LBASE(5) = 8
+LET LBASE(6) = 9
+LET LBASE(7) = 10
+LET LBASE(8) = 11
+LET LBASE(9) = 13
+LET LBASE(10) = 15
+LET LBASE(11) = 17
+LET LBASE(12) = 19
+LET LBASE(13) = 23
+LET LBASE(14) = 27
+LET LBASE(15) = 31
+LET LBASE(16) = 35
+LET LBASE(17) = 43
+LET LBASE(18) = 51
+LET LBASE(19) = 59
+LET LBASE(20) = 67
+LET LBASE(21) = 83
+LET LBASE(22) = 99
+LET LBASE(23) = 115
+LET LBASE(24) = 131
+LET LBASE(25) = 163
+LET LBASE(26) = 195
+LET LBASE(27) = 227
+LET LBASE(28) = 258
+DIM LEX(29)
+LET LEX(0) = 0
+LET LEX(1) = 0
+LET LEX(2) = 0
+LET LEX(3) = 0
+LET LEX(4) = 0
+LET LEX(5) = 0
+LET LEX(6) = 0
+LET LEX(7) = 0
+LET LEX(8) = 1
+LET LEX(9) = 1
+LET LEX(10) = 1
+LET LEX(11) = 1
+LET LEX(12) = 2
+LET LEX(13) = 2
+LET LEX(14) = 2
+LET LEX(15) = 2
+LET LEX(16) = 3
+LET LEX(17) = 3
+LET LEX(18) = 3
+LET LEX(19) = 3
+LET LEX(20) = 4
+LET LEX(21) = 4
+LET LEX(22) = 4
+LET LEX(23) = 4
+LET LEX(24) = 5
+LET LEX(25) = 5
+LET LEX(26) = 5
+LET LEX(27) = 5
+LET LEX(28) = 0
+DIM DBASE(30)
+LET DBASE(0) = 1
+LET DBASE(1) = 2
+LET DBASE(2) = 3
+LET DBASE(3) = 4
+LET DBASE(4) = 5
+LET DBASE(5) = 7
+LET DBASE(6) = 9
+LET DBASE(7) = 13
+LET DBASE(8) = 17
+LET DBASE(9) = 25
+LET DBASE(10) = 33
+LET DBASE(11) = 49
+LET DBASE(12) = 65
+LET DBASE(13) = 97
+LET DBASE(14) = 129
+LET DBASE(15) = 193
+LET DBASE(16) = 257
+LET DBASE(17) = 385
+LET DBASE(18) = 513
+LET DBASE(19) = 769
+LET DBASE(20) = 1025
+LET DBASE(21) = 1537
+LET DBASE(22) = 2049
+LET DBASE(23) = 3073
+LET DBASE(24) = 4097
+LET DBASE(25) = 6145
+LET DBASE(26) = 8193
+LET DBASE(27) = 12289
+LET DBASE(28) = 16385
+LET DBASE(29) = 24577
+DIM DEX(30)
+LET DEX(0) = 0
+LET DEX(1) = 0
+LET DEX(2) = 0
+LET DEX(3) = 0
+LET DEX(4) = 1
+LET DEX(5) = 1
+LET DEX(6) = 2
+LET DEX(7) = 2
+LET DEX(8) = 3
+LET DEX(9) = 3
+LET DEX(10) = 4
+LET DEX(11) = 4
+LET DEX(12) = 5
+LET DEX(13) = 5
+LET DEX(14) = 6
+LET DEX(15) = 6
+LET DEX(16) = 7
+LET DEX(17) = 7
+LET DEX(18) = 8
+LET DEX(19) = 8
+LET DEX(20) = 9
+LET DEX(21) = 9
+LET DEX(22) = 10
+LET DEX(23) = 10
+LET DEX(24) = 11
+LET DEX(25) = 11
+LET DEX(26) = 12
+LET DEX(27) = 12
+LET DEX(28) = 13
+LET DEX(29) = 13
+DIM CHRS$(128)
+LET CHRS$(9) = CHR$(9)
+LET CHRS$(10) = CHR$(10)
+LET CHRS$(13) = CHR$(13)
+FOR ci = 32 TO 126
+    LET CHRS$(ci) = CHR$(ci)
+NEXT ci
+DIM CLSYMS(128), CLLENS(128), LSYMS(32768), LLENS(32768), DSYMS(32768), DLENS(32768)
+DIM WIN(32768), clh(19), hlens(320), hl(288), dl(32), RET(2)
+FUNCTION HVAL(ch$)
+    LET c = ASC(ch$)
+    IF c >= 48 AND c <= 57 THEN
+        LET HVAL = c - 48
+    ELSE
+        LET HVAL = c - 87
+    END IF
+END FUNCTION
+FUNCTION FINDSLOT(D$, target)
+    LET p = 1
+    LET idx = 0
+    WHILE idx < target
+        IF MID$(D$, p, 1) = "X" THEN
+            LET idx = idx + 1
+        END IF
+        LET p = p + 1
+    NEXT
+    LET FINDSLOT = p
+END FUNCTION
+SUB BUILDTREE(n, which)
+    DIM cnt(16), nxt(16)
+    FOR i = 0 TO 15
+        LET cnt(i) = 0
+    NEXT i
+    LET maxb = 1
+    FOR i = 0 TO n - 1
+        IF which = 0 THEN
+            LET ln = clh(i)
+        ELSE
+          IF which = 1 THEN
+            LET ln = hl(i)
+        ELSE
+            LET ln = dl(i)
+        END IF
+        END IF
+        IF ln > 0 THEN
+            LET cnt(ln) = cnt(ln) + 1
+            IF ln > maxb THEN
+                LET maxb = ln
+            END IF
+        END IF
+    NEXT i
+    LET code = 0
+    FOR b = 1 TO 15
+        LET code = (code + cnt(b - 1)) * 2
+        LET nxt(b) = code
+    NEXT b
+    LET sz = POW2(maxb)
+    FOR s = 0 TO n - 1
+        IF which = 0 THEN
+            LET ln = clh(s)
+        ELSE
+          IF which = 1 THEN
+            LET ln = hl(s)
+        ELSE
+            LET ln = dl(s)
+        END IF
+        END IF
+        IF ln > 0 THEN
+            LET c = nxt(ln)
+            LET nxt(ln) = c + 1
+            LET rev = 0
+            LET tc = c
+            FOR k = 1 TO ln
+                LET rev = rev * 2 + ((tc) MOD (2))
+                LET tc = INT(tc / 2)
+            NEXT k
+            LET stp = POW2(ln)
+            LET idx = rev
+            WHILE idx < sz
+                IF which = 0 THEN
+                    LET CLSYMS(idx) = s
+                    LET CLLENS(idx) = ln
+                ELSE
+                  IF which = 1 THEN
+                    LET LSYMS(idx) = s
+                    LET LLENS(idx) = ln
+                ELSE
+                    LET DSYMS(idx) = s
+                    LET DLENS(idx) = ln
+                END IF
+                END IF
+                LET idx = idx + stp
+            NEXT
+        END IF
+    NEXT s
+    LET RET(0) = sz
+    LET RET(1) = maxb
+END SUB
+SUB INFLATESLOT(D$, sp)
+    LET dp = sp + 4
+    LET dlen = LEN(D$)
+    LET bb = 0
+    LET bc = 0
+    LET wp = 0
+    LET obuf$ = ""
+    LET bfinal = 0
+    WHILE bfinal = 0
+        WHILE bc < 3
+            LET bv = HVAL(MID$(D$, dp, 1)) * 16 + HVAL(MID$(D$, dp + 1, 1))
+            LET dp = dp + 2
+            LET bb = bb + bv * POW2(bc)
+            LET bc = bc + 8
+        NEXT
+        LET bfinal = ((bb) MOD (2))
+        LET btype = ((INT(bb / 2)) MOD (4))
+        LET bb = INT(bb / 8)
+        LET bc = bc - 3
+        IF btype = 0 THEN
+            LET drop = ((bc) MOD (8))
+            IF drop > 0 THEN
+                LET bb = INT(bb / POW2(drop))
+                LET bc = bc - drop
+            END IF
+            WHILE bc < 16
+                LET bv = HVAL(MID$(D$, dp, 1)) * 16 + HVAL(MID$(D$, dp + 1, 1))
+                LET dp = dp + 2
+                LET bb = bb + bv * POW2(bc)
+                LET bc = bc + 8
+            NEXT
+            LET slen = ((bb) MOD (65536))
+            LET dp = dp + 4
+            LET bb = 0
+            LET bc = 0
+            FOR k = 1 TO slen
+                LET b = HVAL(MID$(D$, dp, 1)) * 16 + HVAL(MID$(D$, dp + 1, 1))
+                LET dp = dp + 2
+                LET obuf$ = obuf$ + CHRS$(b)
+                IF LEN(obuf$) >= 4096 THEN
+                    PRINT obuf$;
+                    LET obuf$ = ""
+                END IF
+                LET WIN(((wp) MOD (32768))) = b
+                LET wp = wp + 1
+            NEXT k
+        ELSE
+            LET hlit = 288
+            LET hdist = 32
+            IF btype = 1 THEN
+                FOR i = 0 TO 143
+                    LET hlens(i) = 8
+                NEXT i
+                FOR i = 144 TO 255
+                    LET hlens(i) = 9
+                NEXT i
+                FOR i = 256 TO 279
+                    LET hlens(i) = 7
+                NEXT i
+                FOR i = 280 TO 287
+                    LET hlens(i) = 8
+                NEXT i
+                FOR i = 0 TO 31
+                    LET hlens(288 + i) = 5
+                NEXT i
+            ELSE
+                WHILE bc < 14
+                    LET bv = HVAL(MID$(D$, dp, 1)) * 16 + HVAL(MID$(D$, dp + 1, 1))
+                    LET dp = dp + 2
+                    LET bb = bb + bv * POW2(bc)
+                    LET bc = bc + 8
+                NEXT
+                LET hlit = ((bb) MOD (32)) + 257
+                LET hdist = ((INT(bb / 32)) MOD (32)) + 1
+                LET hclen = ((INT(bb / 1024)) MOD (16)) + 4
+                LET bb = INT(bb / 16384)
+                LET bc = bc - 14
+                FOR i = 0 TO 18
+                    LET clh(i) = 0
+                NEXT i
+                FOR i = 0 TO hclen - 1
+                    WHILE bc < 3
+                        LET bv = HVAL(MID$(D$, dp, 1)) * 16 + HVAL(MID$(D$, dp + 1, 1))
+                        LET dp = dp + 2
+                        LET bb = bb + bv * POW2(bc)
+                        LET bc = bc + 8
+                    NEXT
+                    LET clh(CLASC(i)) = ((bb) MOD (8))
+                    LET bb = INT(bb / 8)
+                    LET bc = bc - 3
+                NEXT i
+                CALL BUILDTREE(19, 0)
+                LET cmask = RET(0)
+                LET cmax = RET(1)
+                LET hi = 0
+                LET total = hlit + hdist
+                WHILE hi < total
+                    WHILE bc < cmax
+                        IF dp <= dlen - 1 AND MID$(D$, dp, 1) <> "X" THEN
+                            LET bv = HVAL(MID$(D$, dp, 1)) * 16 + HVAL(MID$(D$, dp + 1, 1))
+                            LET dp = dp + 2
+                            LET bb = bb + bv * POW2(bc)
+                        END IF
+                        LET bc = bc + 8
+                    NEXT
+                    LET idx = ((bb) MOD (cmask))
+                    LET s = CLSYMS(idx)
+                    LET ln = CLLENS(idx)
+                    LET bb = INT(bb / POW2(ln))
+                    LET bc = bc - ln
+                    IF s < 16 THEN
+                        LET hlens(hi) = s
+                        LET hi = hi + 1
+                    ELSE
+                        LET rval = 0
+                        LET rb = 7
+                        LET rbase = 11
+                        IF s = 16 THEN
+                            LET rval = hlens(hi - 1)
+                            LET rb = 2
+                            LET rbase = 3
+                        ELSE
+                          IF s = 17 THEN
+                            LET rval = 0
+                            LET rb = 3
+                            LET rbase = 3
+                        END IF
+                        END IF
+                        WHILE bc < rb
+                            LET bv = HVAL(MID$(D$, dp, 1)) * 16 + HVAL(MID$(D$, dp + 1, 1))
+                            LET dp = dp + 2
+                            LET bb = bb + bv * POW2(bc)
+                            LET bc = bc + 8
+                        NEXT
+                        LET rep = ((bb) MOD (POW2(rb))) + rbase
+                        LET bb = INT(bb / POW2(rb))
+                        LET bc = bc - rb
+                        FOR k = 1 TO rep
+                            LET hlens(hi) = rval
+                            LET hi = hi + 1
+                        NEXT k
+                    END IF
+                NEXT
+            END IF
+            FOR i = 0 TO hlit - 1
+                LET hl(i) = hlens(i)
+            NEXT i
+            CALL BUILDTREE(hlit, 1)
+            LET lmask = RET(0)
+            LET lmax = RET(1)
+            FOR i = 0 TO hdist - 1
+                LET dl(i) = hlens(hlit + i)
+            NEXT i
+            CALL BUILDTREE(hdist, 2)
+            LET dmask = RET(0)
+            LET dmax = RET(1)
+            LET done = 0
+            WHILE done = 0
+                WHILE bc < lmax
+                    IF dp <= dlen - 1 AND MID$(D$, dp, 1) <> "X" THEN
+                        LET bv = HVAL(MID$(D$, dp, 1)) * 16 + HVAL(MID$(D$, dp + 1, 1))
+                        LET dp = dp + 2
+                        LET bb = bb + bv * POW2(bc)
+                    END IF
+                    LET bc = bc + 8
+                NEXT
+                LET idx = ((bb) MOD (lmask))
+                LET sym = LSYMS(idx)
+                LET ln = LLENS(idx)
+                LET bb = INT(bb / POW2(ln))
+                LET bc = bc - ln
+                IF sym < 256 THEN
+                    LET obuf$ = obuf$ + CHRS$(sym)
+                    IF LEN(obuf$) >= 4096 THEN
+                        PRINT obuf$;
+                        LET obuf$ = ""
+                    END IF
+                    LET WIN(((wp) MOD (32768))) = sym
+                    LET wp = wp + 1
+                ELSE
+                  IF sym = 256 THEN
+                    LET done = 1
+                ELSE
+                    LET li = sym - 257
+                    LET eb = LEX(li)
+                    LET val = 0
+                    IF eb > 0 THEN
+                        WHILE bc < eb
+                            IF dp <= dlen - 1 AND MID$(D$, dp, 1) <> "X" THEN
+                                LET bv = HVAL(MID$(D$, dp, 1)) * 16 + HVAL(MID$(D$, dp + 1, 1))
+                                LET dp = dp + 2
+                                LET bb = bb + bv * POW2(bc)
+                            END IF
+                            LET bc = bc + 8
+                        NEXT
+                        LET val = ((bb) MOD (POW2(eb)))
+                        LET bb = INT(bb / POW2(eb))
+                        LET bc = bc - eb
+                    END IF
+                    LET mlen = LBASE(li) + val
+                    WHILE bc < dmax
+                        IF dp <= dlen - 1 AND MID$(D$, dp, 1) <> "X" THEN
+                            LET bv = HVAL(MID$(D$, dp, 1)) * 16 + HVAL(MID$(D$, dp + 1, 1))
+                            LET dp = dp + 2
+                            LET bb = bb + bv * POW2(bc)
+                        END IF
+                        LET bc = bc + 8
+                    NEXT
+                    LET didx = ((bb) MOD (dmask))
+                    LET ds = DSYMS(didx)
+                    LET dln = DLENS(didx)
+                    LET bb = INT(bb / POW2(dln))
+                    LET bc = bc - dln
+                    LET deb = DEX(ds)
+                    LET val = 0
+                    IF deb > 0 THEN
+                        WHILE bc < deb
+                            IF dp <= dlen - 1 AND MID$(D$, dp, 1) <> "X" THEN
+                                LET bv = HVAL(MID$(D$, dp, 1)) * 16 + HVAL(MID$(D$, dp + 1, 1))
+                                LET dp = dp + 2
+                                LET bb = bb + bv * POW2(bc)
+                            END IF
+                            LET bc = bc + 8
+                        NEXT
+                        LET val = ((bb) MOD (POW2(deb)))
+                        LET bb = INT(bb / POW2(deb))
+                        LET bc = bc - deb
+                    END IF
+                    LET mdist = DBASE(ds) + val
+                    FOR k = 1 TO mlen
+                        LET b = WIN(((wp - mdist) MOD (32768)))
+                        LET obuf$ = obuf$ + CHRS$(b)
+                        IF LEN(obuf$) >= 4096 THEN
+                            PRINT obuf$;
+                            LET obuf$ = ""
+                        END IF
+                        LET WIN(((wp) MOD (32768))) = b
+                        LET wp = wp + 1
+                    NEXT k
+                END IF
+                END IF
+            NEXT
+        END IF
+    NEXT
+    IF LEN(obuf$) > 0 THEN
+        PRINT obuf$;
+    END IF
+END SUB
+LET D$ = "__INSERT_TABLE__"
+CALL INFLATESLOT(D$, FINDSLOT(D$, 166))
+PRINT D$;
+CALL INFLATESLOT(D$, FINDSLOT(D$, 167))
+END

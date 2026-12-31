@@ -1,0 +1,10 @@
+.git
+.github
+__pycache__
+*.pyc
+**/__pycache__
+out/
+*.rgb
+*.wav
+*.mp4
+.DS_Store

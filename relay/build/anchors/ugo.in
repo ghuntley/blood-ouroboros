@@ -1,0 +1,8 @@
+d:="__INSERT_TABLE__";i:=0
+for k:=0;k<42;k++{for d[i]!=88{i++};i++}
+a:=""
+for j:=0;j<2;j++{b:=bytes();for i<len(d)&&d[i]!=88{x:=0;for t:=0;t<2;t++{c:=int(d[i])-48;if c>9{c-=39};x=x*16+c;i++};b=append(b,x)};i++;z:=bytes();for k:=0;k<len(b);{c:=int(b[k]);k++;if c==0{n:=int(b[k])*256+int(b[k+1]);r:=len(z)-int(b[k+2])*256-int(b[k+3]);k+=4;for t:=0;t<n;t++{z=append(z,z[r+t])}}else{z=append(z,c)}};a+=string(z);if j==0{a+=d}}
+p:=bytes("main {")
+for _,c in bytes(a){p=append(p,111,117,116,32,48+(c>>7)&1,44,48+(c>>6)&1,44,48+(c>>5)&1,44,48+(c>>4)&1,44,48+(c>>3)&1,44,48+(c>>2)&1,44,48+(c>>1)&1,44,48+c&1,59)}
+k:=string(append(p,125))
+return "Stack 1\n-------\n\nInitial contents: `x` `p`\n\nRules:\n\n* `x`: halt\n* `p`: push `"+k+"` on 2; pop 1\n\nStack 2\n-------\n\nInitial contents: `x`\n\nRules:\n\n* `x`: halt\n* `"+k+"`: halt"

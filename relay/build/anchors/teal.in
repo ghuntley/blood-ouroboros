@@ -1,0 +1,59 @@
+local d: string='__INSERT_TABLE__'
+local a: {string}={}
+for part in d:gmatch('[^X]+') do table.insert(a,part) end
+local function h(t: string): string
+ local c: string=(t:gsub('..',function(x: string): string return string.char(tonumber(x,16)) end))
+ local r: string=''
+ local i: integer=1
+ while i<=#c do
+ if c:byte(i)>0 then
+ r=r..c:sub(i,i)
+ i=i+1
+ else
+ local n: integer=c:byte(i+1)*256+c:byte(i+2)
+ local j: integer=#r-c:byte(i+3)*256-c:byte(i+4)
+ r=r..r:sub(j+1,j+n)
+ i=i+5
+ end
+ end
+ return r
+end
+local b: string=h(a[25])..d..h(a[26])
+local lines: {string}={}
+for i=0,255 do
+ lines[i+1]='Put this '..string.rep('x',i)..' pancake on top!\nShow me a pancake!\n'
+end
+local buf: {string}={}
+local previous: integer=-1
+local pos: integer=1
+while pos<=#b do
+ local cp: integer=b:byte(pos)
+ pos=pos+1
+ if cp>=128 then
+  local extra: integer=1
+  if cp>=240 then extra=3 cp=cp-240
+  elseif cp>=224 then extra=2 cp=cp-224
+  else cp=cp-192 end
+  for j=1,extra do
+   cp=cp*64+b:byte(pos)-128
+   pos=pos+1
+  end
+  if not lines[cp+1] then
+   lines[cp+1]='Put this '..string.rep('x',cp)..' pancake on top!\nShow me a pancake!\n'
+  end
+ end
+ if cp==previous then
+  buf[#buf+1]='Show me a pancake!\n'
+ elseif previous>=0 and cp==previous+1 then
+  buf[#buf+1]='Put butter on the pancakes!\nShow me a pancake!\n'
+  previous=cp
+ elseif cp==previous-1 then
+  buf[#buf+1]='Take off the butter!\nShow me a pancake!\n'
+  previous=cp
+ else
+  buf[#buf+1]=lines[cp+1]
+  previous=cp
+ end
+ if #buf==256 then io.write(table.concat(buf)) buf={} end
+end
+io.write(table.concat(buf),'Eat all of the pancakes!\n')

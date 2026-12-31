@@ -1,0 +1,244 @@
+
+mut CHRS = ["\x00","\x01","\x02","\x03","\x04","\x05","\x06","\x07","\x08","\x09","\n","\x0b","\x0c","\r","\x0e","\x0f","\x10","\x11","\x12","\x13","\x14","\x15","\x16","\x17","\x18","\x19","\x1a","\x1b","\x1c","\x1d","\x1e","\x1f"," ","!","\"","#","$","%","&","'","(",")","*","+",",","-",".","/","0","1","2","3","4","5","6","7","8","9",":",";","<","=",">","?","@","A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z","[","\\","]","^","_","`","a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z","{","|","}","~","\x7f"];
+mut LBASE = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+mut LEX = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+mut DBASE = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+mut DEX = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+mut CLORD = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+mut POW2 = [1,2,4,8,16,32,64,128,256,512,1024,2048,4096,8192,16384,32768,65536,131072,262144,524288,1048576,2097152,4194304,8388608,16777216,33554432,67108864,134217728,268435456,536870912,1073741824,2147483648];
+
+fun hval(ch) {
+  if (ch == "0") { return 0; } if (ch == "1") { return 1; } if (ch == "2") { return 2; } if (ch == "3") { return 3; }
+  if (ch == "4") { return 4; } if (ch == "5") { return 5; } if (ch == "6") { return 6; } if (ch == "7") { return 7; }
+  if (ch == "8") { return 8; } if (ch == "9") { return 9; } if (ch == "a" || ch == "A") { return 10; }
+  if (ch == "b" || ch == "B") { return 11; } if (ch == "c" || ch == "C") { return 12; }
+  if (ch == "d" || ch == "D") { return 13; } if (ch == "e" || ch == "E") { return 14; }
+  return 15;
+}
+
+fun build_tree(lens, n) {
+  mut cnt = [];
+  mut i = 0;
+  while (i < 16) { cnt[i] = 0; i = i + 1; }
+  i = 0;
+  while (i < n) {
+    mut ln = lens[i];
+    if (ln > 0) { cnt[ln] = cnt[ln] + 1; }
+    i = i + 1;
+  }
+  mut nxt = [0];
+  mut code = 0;
+  mut b = 1;
+  while (b <= 15) {
+    code = (code + cnt[b - 1]) * 2;
+    nxt[b] = code;
+    b = b + 1;
+  }
+  mut m = 1;
+  i = 0;
+  while (i < n) {
+    if (lens[i] > m) { m = lens[i]; }
+    i = i + 1;
+  }
+  mut sz = POW2[m];
+  mut tsym = [];
+  mut tlen = [];
+  i = 0;
+  while (i < sz) { tsym[i] = 0; tlen[i] = 0; i = i + 1; }
+  mut s = 0;
+  while (s < n) {
+    mut ln = lens[s];
+    if (ln > 0) {
+      mut c = nxt[ln];
+      nxt[ln] = c + 1;
+      mut rev = 0;
+      mut tc = c;
+      mut k = 0;
+      while (k < ln) {
+        rev = rev * 2 + (tc % 2);
+        tc = floordiv(tc, 2);
+        k = k + 1;
+      }
+      mut j = rev;
+      mut step = POW2[ln];
+      while (j < sz) {
+        tsym[j] = s;
+        tlen[j] = ln;
+        j = j + step;
+      }
+    }
+    s = s + 1;
+  }
+  return [tsym, tlen, sz, m];
+}
+
+fun inflate_slot(D, target) {
+  mut dp = 0;
+  mut idx = 0;
+  while (idx < target) {
+    if (D[dp] == "X") { idx = idx + 1; }
+    dp = dp + 1;
+  }
+  dp = dp + 4;
+  mut bb = 0;
+  mut bc = 0;
+  mut win = [];
+  mut wn = 0;
+  mut buf = "";
+  mut bfinal = 0;
+  while (bfinal == 0) {
+    while (bc < 3) {
+      bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * POW2[bc];
+      dp = dp + 2; bc = bc + 8;
+    }
+    bfinal = bb % 2;
+    mut btype = floordiv(bb, 2) % 4;
+    bb = floordiv(bb, 8); bc = bc - 3;
+    if (btype == 0) {
+      mut drop = bc % 8;
+      if (drop > 0) { bb = floordiv(bb, POW2[drop]); bc = bc - drop; }
+      while (bc < 16) {
+        bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * POW2[bc];
+        dp = dp + 2; bc = bc + 8;
+      }
+      mut slen = bb % 65536;
+      dp = dp + 4; bb = 0; bc = 0;
+      mut k = 0;
+      while (k < slen) {
+        mut b = hval(D[dp]) * 16 + hval(D[dp + 1]);
+        win[wn % 32768] = b; wn = wn + 1;
+        buf = buf + CHRS[b];
+        if (len(buf) >= 512) { print(buf); buf = ""; }
+        dp = dp + 2; k = k + 1;
+      }
+    } else {
+      mut hlit = 288;
+      mut hdist = 32;
+      mut hlens = [];
+      mut i = 0;
+      while (i < 320) { hlens[i] = 0; i = i + 1; }
+      i = 0;
+      if (btype == 1) {
+        while (i < 144) { hlens[i] = 8; i = i + 1; }
+        while (i < 256) { hlens[i] = 9; i = i + 1; }
+        while (i < 280) { hlens[i] = 7; i = i + 1; }
+        while (i < 288) { hlens[i] = 8; i = i + 1; }
+        while (i < 320) { hlens[i] = 5; i = i + 1; }
+      } else {
+        while (bc < 14) {
+          bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * POW2[bc];
+          dp = dp + 2; bc = bc + 8;
+        }
+        hlit = (bb % 32) + 257; bb = floordiv(bb, 32);
+        hdist = (bb % 32) + 1; bb = floordiv(bb, 32);
+        mut hclen = (bb % 16) + 4; bb = floordiv(bb, 16); bc = bc - 14;
+        mut clh = [];
+        i = 0;
+        while (i < 19) { clh[i] = 0; i = i + 1; }
+        i = 0;
+        while (i < hclen) {
+          while (bc < 3) {
+            bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * POW2[bc];
+            dp = dp + 2; bc = bc + 8;
+          }
+          clh[CLORD[i]] = bb % 8; bb = floordiv(bb, 8); bc = bc - 3;
+          i = i + 1;
+        }
+        mut ct = build_tree(clh, 19);
+        mut csym = ct[0]; mut clen = ct[1]; mut csz = ct[2]; mut cm = ct[3];
+        mut tot = hlit + hdist;
+        mut idx2 = 0;
+        while (idx2 < tot) {
+          while (bc < cm) {
+            bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * POW2[bc];
+            dp = dp + 2; bc = bc + 8;
+          }
+          mut pk = bb % csz;
+          mut sym = csym[pk];
+          mut bl = clen[pk];
+          bb = floordiv(bb, POW2[bl]); bc = bc - bl;
+          if (sym < 16) {
+            hlens[idx2] = sym; idx2 = idx2 + 1;
+          } else {
+            mut rep = 0;
+            mut rv = 0;
+            if (sym == 16) {
+              while (bc < 2) { bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * POW2[bc]; dp = dp + 2; bc = bc + 8; }
+              rep = 3 + (bb % 4); bb = floordiv(bb, 4); bc = bc - 2; rv = hlens[idx2 - 1];
+            } else {
+              if (sym == 17) {
+                while (bc < 3) { bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * POW2[bc]; dp = dp + 2; bc = bc + 8; }
+                rep = 3 + (bb % 8); bb = floordiv(bb, 8); bc = bc - 3;
+              } else {
+                while (bc < 7) { bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * POW2[bc]; dp = dp + 2; bc = bc + 8; }
+                rep = 11 + (bb % 128); bb = floordiv(bb, 128); bc = bc - 7;
+              }
+            }
+            mut rk = 0;
+            while (rk < rep) { hlens[idx2] = rv; idx2 = idx2 + 1; rk = rk + 1; }
+          }
+        }
+      }
+      mut dl = [];
+      i = 0;
+      while (i < hdist) { dl[i] = hlens[hlit + i]; i = i + 1; }
+      mut lt = build_tree(hlens, hlit);
+      mut dt = build_tree(dl, hdist);
+      mut lsym = lt[0]; mut llen = lt[1]; mut lsz = lt[2]; mut lm = lt[3];
+      mut dsym_t = dt[0]; mut dlen_t = dt[1]; mut dsz = dt[2]; mut dm = dt[3];
+      mut done = 0;
+      while (done == 0) {
+        while (bc < lm) {
+          bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * POW2[bc];
+          dp = dp + 2; bc = bc + 8;
+        }
+        mut lpk = bb % lsz;
+        mut sym = lsym[lpk];
+        mut bl = llen[lpk];
+        bb = floordiv(bb, POW2[bl]); bc = bc - bl;
+        if (sym < 256) {
+          win[wn % 32768] = sym; wn = wn + 1;
+          buf = buf + CHRS[sym];
+          if (len(buf) >= 512) { print(buf); buf = ""; }
+        } else {
+          if (sym == 256) {
+            done = 1;
+          } else {
+            mut lidx = sym - 257;
+            mut eb = LEX[lidx];
+            mut mlen = LBASE[lidx];
+            if (eb > 0) {
+              while (bc < eb) { bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * POW2[bc]; dp = dp + 2; bc = bc + 8; }
+              mlen = mlen + (bb % POW2[eb]); bb = floordiv(bb, POW2[eb]); bc = bc - eb;
+            }
+            while (bc < dm) { bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * POW2[bc]; dp = dp + 2; bc = bc + 8; }
+            mut dpk = bb % dsz;
+            mut dsym = dsym_t[dpk];
+            mut dbl = dlen_t[dpk];
+            bb = floordiv(bb, POW2[dbl]); bc = bc - dbl;
+            mut db = DEX[dsym];
+            mut dist = DBASE[dsym];
+            if (db > 0) {
+              while (bc < db) { bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * POW2[bc]; dp = dp + 2; bc = bc + 8; }
+              dist = dist + (bb % POW2[db]); bb = floordiv(bb, POW2[db]); bc = bc - db;
+            }
+            mut rk = 0;
+            while (rk < mlen) {
+              mut b = win[(wn - dist) % 32768];
+              win[wn % 32768] = b; wn = wn + 1;
+              buf = buf + CHRS[b];
+              if (len(buf) >= 512) { print(buf); buf = ""; }
+              rk = rk + 1;
+            }
+          }
+        }
+      }
+    }
+  }
+  if (len(buf) > 0) { print(buf); }
+}
+
+mut d = "__INSERT_TABLE__";
+inflate_slot(d, 118);
+print(d);
+inflate_slot(d, 119);

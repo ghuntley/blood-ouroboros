@@ -1,0 +1,568 @@
+STORE "__INSERT_TABLE__" TO D
+STORE LEN(D) TO DL
+STORE "16171800080709061005110412031302140115" TO CLSTR
+STORE "00030004000500060007000800090010001100130015001700190023002700310035004300510059006700830099011501310163019502270258" TO LBSTR
+STORE "00000000111122223333444455550" TO LESTR
+STORE "000010000200003000040000500007000090001300017000250003300049000650009700129001930025700385005130076901025015370204903073040970614508193122891638524577" TO DBSTR
+STORE "0000112233445566778899AABBCCDD" TO DESTR
+STORE "!" TO B1
+STORE B1 + B1 + B1 + B1 + B1 + B1 + B1 + B1 TO Z8
+STORE Z8 + Z8 + Z8 + Z8 TO Z32
+
+
+STORE 0 TO PASSI
+DO WHILE PASSI < 2
+  IF PASSI = 0
+    STORE 144 TO TARGET
+  ELSE
+    ?? D
+    STORE 145 TO TARGET
+  ENDIF
+  STORE 1 TO SP
+  STORE 0 TO SIDX
+  DO WHILE SIDX < TARGET
+    STORE 0 TO SFND
+    DO WHILE SFND = 0
+      IF SP > DL
+        STORE 1 TO SFND
+      ELSE
+        IF SUBSTR(D, SP, 1) = "X"
+          STORE 1 TO SFND
+        ENDIF
+        STORE SP + 1 TO SP
+      ENDIF
+    ENDDO
+    STORE SIDX + 1 TO SIDX
+  ENDDO
+  STORE SP + 4 TO DP
+STORE 0 TO BB
+STORE 0 TO BC
+STORE "" TO WIN
+STORE 0 TO BFINAL
+
+DO WHILE BFINAL = 0
+  DO WHILE BC < 3
+    STORE ASC(SUBSTR(D, DP, 1)) TO C1
+    STORE ASC(SUBSTR(D, DP + 1, 1)) TO C2
+    STORE DP + 2 TO DP
+    IF C1 >= 97
+      STORE C1 - 87 TO N1
+    ELSE
+      STORE C1 - 48 TO N1
+    ENDIF
+    IF C2 >= 97
+      STORE C2 - 87 TO N2
+    ELSE
+      STORE C2 - 48 TO N2
+    ENDIF
+    STORE 1 TO PW
+    STORE BC TO TBC
+    DO WHILE TBC > 0
+      STORE PW * 2 TO PW
+      STORE TBC - 1 TO TBC
+    ENDDO
+    STORE BB + (N1 * 16 + N2) * PW TO BB
+    STORE BC + 8 TO BC
+  ENDDO
+  STORE BB % 2 TO BFINAL
+  STORE (BB - BFINAL) / 2 TO BB
+  STORE BB % 4 TO BTYPE
+  STORE (BB - BTYPE) / 4 TO BB
+  STORE BC - 3 TO BC
+
+  IF BTYPE = 0
+    STORE BC % 8 TO DROP
+    DO WHILE DROP > 0
+      STORE (BB - (BB % 2)) / 2 TO BB
+      STORE BC - 1 TO BC
+      STORE DROP - 1 TO DROP
+    ENDDO
+    DO WHILE BC < 16
+      STORE ASC(SUBSTR(D, DP, 1)) TO C1
+      STORE ASC(SUBSTR(D, DP + 1, 1)) TO C2
+      STORE DP + 2 TO DP
+      IF C1 >= 97
+        STORE C1 - 87 TO N1
+      ELSE
+        STORE C1 - 48 TO N1
+      ENDIF
+      IF C2 >= 97
+        STORE C2 - 87 TO N2
+      ELSE
+        STORE C2 - 48 TO N2
+      ENDIF
+      STORE 1 TO PW
+      STORE BC TO TBC
+      DO WHILE TBC > 0
+        STORE PW * 2 TO PW
+        STORE TBC - 1 TO TBC
+      ENDDO
+      STORE BB + (N1 * 16 + N2) * PW TO BB
+      STORE BC + 8 TO BC
+    ENDDO
+    STORE BB % 65536 TO SLEN
+    STORE DP + 4 TO DP
+    STORE 0 TO BB
+    STORE 0 TO BC
+    STORE 0 TO I
+    DO WHILE I < SLEN
+      STORE ASC(SUBSTR(D, DP, 1)) TO C1
+      STORE ASC(SUBSTR(D, DP + 1, 1)) TO C2
+      STORE DP + 2 TO DP
+      IF C1 >= 97
+        STORE C1 - 87 TO N1
+      ELSE
+        STORE C1 - 48 TO N1
+      ENDIF
+      IF C2 >= 97
+        STORE C2 - 87 TO N2
+      ELSE
+        STORE C2 - 48 TO N2
+      ENDIF
+      STORE N1 * 16 + N2 TO BV
+      ?? CHR(BV)
+      STORE WIN + CHR(BV) TO WIN
+      IF LEN(WIN) > 49152
+        STORE SUBSTR(WIN, LEN(WIN) - 32767, 32768) TO WIN
+      ENDIF
+      STORE I + 1 TO I
+    ENDDO
+  ELSE
+    STORE 288 TO HLIT
+    STORE 32 TO HDIST
+    IF BTYPE = 1
+      STORE "" TO HLENS
+      STORE 0 TO I
+      DO WHILE I <= 143
+        STORE HLENS + CHR(33 + 8) TO HLENS
+        STORE I + 1 TO I
+      ENDDO
+      DO WHILE I <= 255
+        STORE HLENS + CHR(33 + 9) TO HLENS
+        STORE I + 1 TO I
+      ENDDO
+      DO WHILE I <= 279
+        STORE HLENS + CHR(33 + 7) TO HLENS
+        STORE I + 1 TO I
+      ENDDO
+      DO WHILE I <= 287
+        STORE HLENS + CHR(33 + 8) TO HLENS
+        STORE I + 1 TO I
+      ENDDO
+      STORE 0 TO I
+      DO WHILE I < 32
+        STORE HLENS + CHR(33 + 5) TO HLENS
+        STORE I + 1 TO I
+      ENDDO
+    ELSE
+      DO WHILE BC < 14
+        STORE ASC(SUBSTR(D, DP, 1)) TO C1
+        STORE ASC(SUBSTR(D, DP + 1, 1)) TO C2
+        STORE DP + 2 TO DP
+        IF C1 >= 97
+          STORE C1 - 87 TO N1
+        ELSE
+          STORE C1 - 48 TO N1
+        ENDIF
+        IF C2 >= 97
+          STORE C2 - 87 TO N2
+        ELSE
+          STORE C2 - 48 TO N2
+        ENDIF
+        STORE 1 TO PW
+        STORE BC TO TBC
+        DO WHILE TBC > 0
+          STORE PW * 2 TO PW
+          STORE TBC - 1 TO TBC
+        ENDDO
+        STORE BB + (N1 * 16 + N2) * PW TO BB
+        STORE BC + 8 TO BC
+      ENDDO
+      STORE (BB % 32) + 257 TO HLIT
+      STORE (BB - (BB % 32)) / 32 TO BB
+      STORE (BB % 32) + 1 TO HDIST
+      STORE (BB - (BB % 32)) / 32 TO BB
+      STORE (BB % 16) + 4 TO HCLEN
+      STORE (BB - (BB % 16)) / 16 TO BB
+      STORE BC - 14 TO BC
+
+      STORE "!!!!!!!!!!!!!!!!!!!" TO CLH
+      STORE 0 TO I
+      DO WHILE I < HCLEN
+        DO WHILE BC < 3
+          STORE ASC(SUBSTR(D, DP, 1)) TO C1
+          STORE ASC(SUBSTR(D, DP + 1, 1)) TO C2
+          STORE DP + 2 TO DP
+          IF C1 >= 97
+            STORE C1 - 87 TO N1
+          ELSE
+            STORE C1 - 48 TO N1
+          ENDIF
+          IF C2 >= 97
+            STORE C2 - 87 TO N2
+          ELSE
+            STORE C2 - 48 TO N2
+          ENDIF
+          STORE 1 TO PW
+          STORE BC TO TBC
+          DO WHILE TBC > 0
+            STORE PW * 2 TO PW
+            STORE TBC - 1 TO TBC
+          ENDDO
+          STORE BB + (N1 * 16 + N2) * PW TO BB
+          STORE BC + 8 TO BC
+        ENDDO
+        STORE BB % 8 TO LV
+        STORE (BB - LV) / 8 TO BB
+        STORE BC - 3 TO BC
+        STORE (ASC(SUBSTR(CLSTR, I * 2 + 1, 1)) - 48) * 10 + (ASC(SUBSTR(CLSTR, I * 2 + 2, 1)) - 48) TO IDX
+        STORE SUBSTR(CLH, 1, IDX) + CHR(33 + LV) + SUBSTR(CLH, IDX + 2, 19 - IDX - 1) TO CLH
+        STORE I + 1 TO I
+      ENDDO
+      STORE "" TO CLSYM
+      STORE "" TO CLCNT
+      STORE 1 TO LN
+      DO WHILE LN <= 7
+        STORE 0 TO CNT
+        STORE 0 TO J
+        DO WHILE J < 19
+          IF ASC(SUBSTR(CLH, J + 1, 1)) - 33 = LN
+            STORE CNT + 1 TO CNT
+            STORE CLSYM + CHR(33 + J) TO CLSYM
+          ENDIF
+          STORE J + 1 TO J
+        ENDDO
+        STORE CLCNT + CHR(33 + CNT) TO CLCNT
+        STORE LN + 1 TO LN
+      ENDDO
+
+      STORE HLIT + HDIST TO TOTAL
+      STORE "" TO HLENS
+      STORE 0 TO I
+      DO WHILE I < TOTAL
+        STORE 0 TO CODE
+        STORE 0 TO FIRST
+        STORE 0 TO INDEX
+        STORE 1 TO LN
+        STORE -1 TO SYM
+        DO WHILE LN <= 7
+          IF BC < 1
+            IF DP <= DL
+              STORE ASC(SUBSTR(D, DP, 1)) TO C1
+              STORE ASC(SUBSTR(D, DP + 1, 1)) TO C2
+              STORE DP + 2 TO DP
+              IF C1 >= 97
+                STORE C1 - 87 TO N1
+              ELSE
+                STORE C1 - 48 TO N1
+              ENDIF
+              IF C2 >= 97
+                STORE C2 - 87 TO N2
+              ELSE
+                STORE C2 - 48 TO N2
+              ENDIF
+              STORE N1 * 16 + N2 TO BB
+            ELSE
+              STORE 0 TO BB
+            ENDIF
+            STORE 8 TO BC
+          ENDIF
+          STORE CODE * 2 + (BB % 2) TO CODE
+          STORE (BB - (BB % 2)) / 2 TO BB
+          STORE BC - 1 TO BC
+          STORE ASC(SUBSTR(CLCNT, LN, 1)) - 33 TO CNT
+          IF CODE - CNT < FIRST
+            STORE ASC(SUBSTR(CLSYM, INDEX + CODE - FIRST + 1, 1)) - 33 TO SYM
+            STORE 99 TO LN
+          ELSE
+            STORE INDEX + CNT TO INDEX
+            STORE (FIRST + CNT) * 2 TO FIRST
+            STORE LN + 1 TO LN
+          ENDIF
+        ENDDO
+        IF SYM < 16
+          STORE HLENS + CHR(33 + SYM) TO HLENS
+          STORE I + 1 TO I
+        ELSE
+          STORE 0 TO RVAL
+          STORE 2 TO RBITS
+          STORE 3 TO RBASE
+          IF SYM = 16
+            STORE ASC(SUBSTR(HLENS, LEN(HLENS), 1)) - 33 TO RVAL
+          ELSE
+            IF SYM = 17
+              STORE 3 TO RBITS
+              STORE 3 TO RBASE
+            ELSE
+              STORE 7 TO RBITS
+              STORE 11 TO RBASE
+            ENDIF
+          ENDIF
+          DO WHILE BC < RBITS
+            STORE ASC(SUBSTR(D, DP, 1)) TO C1
+            STORE ASC(SUBSTR(D, DP + 1, 1)) TO C2
+            STORE DP + 2 TO DP
+            IF C1 >= 97
+              STORE C1 - 87 TO N1
+            ELSE
+              STORE C1 - 48 TO N1
+            ENDIF
+            IF C2 >= 97
+              STORE C2 - 87 TO N2
+            ELSE
+              STORE C2 - 48 TO N2
+            ENDIF
+            STORE 1 TO PW
+            STORE BC TO TBC
+            DO WHILE TBC > 0
+              STORE PW * 2 TO PW
+              STORE TBC - 1 TO TBC
+            ENDDO
+            STORE BB + (N1 * 16 + N2) * PW TO BB
+            STORE BC + 8 TO BC
+          ENDDO
+          STORE 1 TO PR
+          STORE RBITS TO TRB
+          DO WHILE TRB > 0
+            STORE PR * 2 TO PR
+            STORE TRB - 1 TO TRB
+          ENDDO
+          STORE (BB % PR) + RBASE TO REP
+          STORE (BB - (BB % PR)) / PR TO BB
+          STORE BC - RBITS TO BC
+          STORE 0 TO J
+          DO WHILE J < REP
+            STORE HLENS + CHR(33 + RVAL) TO HLENS
+            STORE I + 1 TO I
+            STORE J + 1 TO J
+          ENDDO
+        ENDIF
+      ENDDO
+    ENDIF
+
+    STORE "" TO LCNT
+    STORE "" TO LSYM
+    STORE 1 TO LN
+    DO WHILE LN <= 15
+      STORE 0 TO CNT
+      STORE 0 TO J
+      DO WHILE J < HLIT
+        IF ASC(SUBSTR(HLENS, J + 1, 1)) - 33 = LN
+          STORE CNT + 1 TO CNT
+          STORE LSYM + CHR(33 + (J % 64)) + CHR(33 + ((J - (J % 64)) / 64)) TO LSYM
+        ENDIF
+        STORE J + 1 TO J
+      ENDDO
+      STORE LCNT + CHR(33 + (CNT % 64)) + CHR(33 + ((CNT - (CNT % 64)) / 64)) TO LCNT
+      STORE LN + 1 TO LN
+    ENDDO
+
+    STORE "" TO DCNT
+    STORE "" TO DSYM
+    STORE 1 TO LN
+    DO WHILE LN <= 15
+      STORE 0 TO CNT
+      STORE 0 TO J
+      DO WHILE J < HDIST
+        IF ASC(SUBSTR(HLENS, HLIT + J + 1, 1)) - 33 = LN
+          STORE CNT + 1 TO CNT
+          STORE DSYM + CHR(33 + J) TO DSYM
+        ENDIF
+        STORE J + 1 TO J
+      ENDDO
+      STORE DCNT + CHR(33 + CNT) TO DCNT
+      STORE LN + 1 TO LN
+    ENDDO
+
+    STORE 0 TO DONE
+    DO WHILE DONE = 0
+      STORE 0 TO CODE
+      STORE 0 TO FIRST
+      STORE 0 TO INDEX
+      STORE 1 TO LN
+      STORE -1 TO SYM
+      DO WHILE LN <= 15
+        IF BC < 1
+          IF DP <= DL
+            STORE ASC(SUBSTR(D, DP, 1)) TO C1
+            STORE ASC(SUBSTR(D, DP + 1, 1)) TO C2
+            STORE DP + 2 TO DP
+            IF C1 >= 97
+              STORE C1 - 87 TO N1
+            ELSE
+              STORE C1 - 48 TO N1
+            ENDIF
+            IF C2 >= 97
+              STORE C2 - 87 TO N2
+            ELSE
+              STORE C2 - 48 TO N2
+            ENDIF
+            STORE N1 * 16 + N2 TO BB
+          ELSE
+            STORE 0 TO BB
+          ENDIF
+          STORE 8 TO BC
+        ENDIF
+        STORE CODE * 2 + (BB % 2) TO CODE
+        STORE (BB - (BB % 2)) / 2 TO BB
+        STORE BC - 1 TO BC
+        STORE (ASC(SUBSTR(LCNT, LN * 2 - 1, 1)) - 33) + (ASC(SUBSTR(LCNT, LN * 2, 1)) - 33) * 64 TO CNT
+        IF CODE - CNT < FIRST
+          STORE INDEX + CODE - FIRST TO P
+          STORE (ASC(SUBSTR(LSYM, P * 2 + 1, 1)) - 33) + (ASC(SUBSTR(LSYM, P * 2 + 2, 1)) - 33) * 64 TO SYM
+          STORE 99 TO LN
+        ELSE
+          STORE INDEX + CNT TO INDEX
+          STORE (FIRST + CNT) * 2 TO FIRST
+          STORE LN + 1 TO LN
+        ENDIF
+      ENDDO
+      IF SYM < 256
+        ?? CHR(SYM)
+        STORE WIN + CHR(SYM) TO WIN
+        IF LEN(WIN) > 49152
+          STORE SUBSTR(WIN, LEN(WIN) - 32767, 32768) TO WIN
+        ENDIF
+      ELSE
+        IF SYM = 256
+          STORE 1 TO DONE
+        ELSE
+          STORE SYM - 257 TO LI
+          STORE ASC(SUBSTR(LESTR, LI + 1, 1)) - 48 TO EB
+          STORE 0 TO VAL
+          IF EB > 0
+            DO WHILE BC < EB
+              STORE ASC(SUBSTR(D, DP, 1)) TO C1
+              STORE ASC(SUBSTR(D, DP + 1, 1)) TO C2
+              STORE DP + 2 TO DP
+              IF C1 >= 97
+                STORE C1 - 87 TO N1
+              ELSE
+                STORE C1 - 48 TO N1
+              ENDIF
+              IF C2 >= 97
+                STORE C2 - 87 TO N2
+              ELSE
+                STORE C2 - 48 TO N2
+              ENDIF
+              STORE 1 TO PW
+              STORE BC TO TBC
+              DO WHILE TBC > 0
+                STORE PW * 2 TO PW
+                STORE TBC - 1 TO TBC
+              ENDDO
+              STORE BB + (N1 * 16 + N2) * PW TO BB
+              STORE BC + 8 TO BC
+            ENDDO
+            STORE 1 TO PE
+            STORE EB TO TEB
+            DO WHILE TEB > 0
+              STORE PE * 2 TO PE
+              STORE TEB - 1 TO TEB
+            ENDDO
+            STORE BB % PE TO VAL
+            STORE (BB - VAL) / PE TO BB
+            STORE BC - EB TO BC
+          ENDIF
+          STORE (ASC(SUBSTR(LBSTR, LI * 4 + 1, 1)) - 48) * 1000 + (ASC(SUBSTR(LBSTR, LI * 4 + 2, 1)) - 48) * 100 + (ASC(SUBSTR(LBSTR, LI * 4 + 3, 1)) - 48) * 10 + (ASC(SUBSTR(LBSTR, LI * 4 + 4, 1)) - 48) + VAL TO MLEN
+
+          STORE 0 TO CODE
+          STORE 0 TO FIRST
+          STORE 0 TO INDEX
+          STORE 1 TO LN
+          STORE -1 TO DS
+          DO WHILE LN <= 15
+            IF BC < 1
+              IF DP <= DL
+                STORE ASC(SUBSTR(D, DP, 1)) TO C1
+                STORE ASC(SUBSTR(D, DP + 1, 1)) TO C2
+                STORE DP + 2 TO DP
+                IF C1 >= 97
+                  STORE C1 - 87 TO N1
+                ELSE
+                  STORE C1 - 48 TO N1
+                ENDIF
+                IF C2 >= 97
+                  STORE C2 - 87 TO N2
+                ELSE
+                  STORE C2 - 48 TO N2
+                ENDIF
+                STORE N1 * 16 + N2 TO BB
+              ELSE
+                STORE 0 TO BB
+              ENDIF
+              STORE 8 TO BC
+            ENDIF
+            STORE CODE * 2 + (BB % 2) TO CODE
+            STORE (BB - (BB % 2)) / 2 TO BB
+            STORE BC - 1 TO BC
+            STORE ASC(SUBSTR(DCNT, LN, 1)) - 33 TO CNT
+            IF CODE - CNT < FIRST
+              STORE ASC(SUBSTR(DSYM, INDEX + CODE - FIRST + 1, 1)) - 33 TO DS
+              STORE 99 TO LN
+            ELSE
+              STORE INDEX + CNT TO INDEX
+              STORE (FIRST + CNT) * 2 TO FIRST
+              STORE LN + 1 TO LN
+            ENDIF
+          ENDDO
+          STORE ASC(SUBSTR(DESTR, DS + 1, 1)) TO DC
+          IF DC >= 65
+            STORE DC - 55 TO DEB
+          ELSE
+            STORE DC - 48 TO DEB
+          ENDIF
+          STORE 0 TO VAL
+          IF DEB > 0
+            DO WHILE BC < DEB
+              STORE ASC(SUBSTR(D, DP, 1)) TO C1
+              STORE ASC(SUBSTR(D, DP + 1, 1)) TO C2
+              STORE DP + 2 TO DP
+              IF C1 >= 97
+                STORE C1 - 87 TO N1
+              ELSE
+                STORE C1 - 48 TO N1
+              ENDIF
+              IF C2 >= 97
+                STORE C2 - 87 TO N2
+              ELSE
+                STORE C2 - 48 TO N2
+              ENDIF
+              STORE 1 TO PW
+              STORE BC TO TBC
+              DO WHILE TBC > 0
+                STORE PW * 2 TO PW
+                STORE TBC - 1 TO TBC
+              ENDDO
+              STORE BB + (N1 * 16 + N2) * PW TO BB
+              STORE BC + 8 TO BC
+            ENDDO
+            STORE 1 TO PE
+            STORE DEB TO TEB
+            DO WHILE TEB > 0
+              STORE PE * 2 TO PE
+              STORE TEB - 1 TO TEB
+            ENDDO
+            STORE BB % PE TO VAL
+            STORE (BB - VAL) / PE TO BB
+            STORE BC - DEB TO BC
+          ENDIF
+          STORE (ASC(SUBSTR(DBSTR, DS * 5 + 1, 1)) - 48) * 10000 + (ASC(SUBSTR(DBSTR, DS * 5 + 2, 1)) - 48) * 1000 + (ASC(SUBSTR(DBSTR, DS * 5 + 3, 1)) - 48) * 100 + (ASC(SUBSTR(DBSTR, DS * 5 + 4, 1)) - 48) * 10 + (ASC(SUBSTR(DBSTR, DS * 5 + 5, 1)) - 48) + VAL TO MDIST
+          STORE 0 TO K
+          DO WHILE K < MLEN
+            STORE SUBSTR(WIN, LEN(WIN) - MDIST + 1, 1) TO CH
+            ?? CH
+            STORE WIN + CH TO WIN
+            IF LEN(WIN) > 49152
+              STORE SUBSTR(WIN, LEN(WIN) - 32767, 32768) TO WIN
+            ENDIF
+            STORE K + 1 TO K
+          ENDDO
+        ENDIF
+      ENDIF
+    ENDDO
+  ENDIF
+ENDDO
+
+  STORE PASSI + 1 TO PASSI
+ENDDO

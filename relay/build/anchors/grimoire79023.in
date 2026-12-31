@@ -1,0 +1,239 @@
+
+func hval(ch) {
+  if (ch == "0") { return 0; } if (ch == "1") { return 1; } if (ch == "2") { return 2; } if (ch == "3") { return 3; }
+  if (ch == "4") { return 4; } if (ch == "5") { return 5; } if (ch == "6") { return 6; } if (ch == "7") { return 7; }
+  if (ch == "8") { return 8; } if (ch == "9") { return 9; } if (ch == "a" || ch == "A") { return 10; }
+  if (ch == "b" || ch == "B") { return 11; } if (ch == "c" || ch == "C") { return 12; }
+  if (ch == "d" || ch == "D") { return 13; } if (ch == "e" || ch == "E") { return 14; }
+  return 15;
+}
+
+func mk_zeros(n) {
+  let a = [];
+  let i = 0;
+  while (i < n) { a.push(0); i += 1; }
+  return a;
+}
+
+func build_tree(lens, n, pow2) {
+  let cnt = mk_zeros(16);
+  let i = 0;
+  while (i < n) {
+    let ln = lens[i];
+    if (ln > 0) { cnt[ln] += 1; }
+    i += 1;
+  }
+  let nxt = [0];
+  let code = 0;
+  let b = 1;
+  while (b <= 15) {
+    code = (code + cnt[b - 1]) * 2;
+    nxt.push(code);
+    b += 1;
+  }
+  let m = 1;
+  i = 0;
+  while (i < n) {
+    if (lens[i] > m) { m = lens[i]; }
+    i += 1;
+  }
+  let sz = pow2[m];
+  let tsym = mk_zeros(sz);
+  let tlen = mk_zeros(sz);
+  let s = 0;
+  while (s < n) {
+    let ln = lens[s];
+    if (ln > 0) {
+      let c = nxt[ln];
+      nxt[ln] = c + 1;
+      let rev = 0;
+      let tc = c;
+      let k = 0;
+      while (k < ln) {
+        rev = rev * 2 + (tc % 2);
+        tc = tc / 2;
+        k += 1;
+      }
+      let j = rev;
+      let step = pow2[ln];
+      while (j < sz) {
+        tsym[j] = s;
+        tlen[j] = ln;
+        j += step;
+      }
+    }
+    s += 1;
+  }
+  return [tsym, tlen, sz, m];
+}
+
+func inflate_slot(D, target, chrs, lbase, lex, dbase, dex, clord, pow2) {
+  let dp = 0;
+  let idx = 0;
+  while (idx < target) {
+    if (D[dp] == "X") { idx += 1; }
+    dp += 1;
+  }
+  dp += 4;
+  let bb = 0;
+  let bc = 0;
+  let win = mk_zeros(32768);
+  let wn = 0;
+  let buf = "";
+  let bfinal = 0;
+  while (bfinal == 0) {
+    while (bc < 3) {
+      bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * pow2[bc];
+      dp += 2; bc += 8;
+    }
+    bfinal = bb % 2;
+    let btype = (bb / 2) % 4;
+    bb = bb / 8; bc -= 3;
+    if (btype == 0) {
+      let drop = bc % 8;
+      if (drop > 0) { bb = bb / pow2[drop]; bc -= drop; }
+      while (bc < 16) {
+        bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * pow2[bc];
+        dp += 2; bc += 8;
+      }
+      let slen = bb % 65536;
+      dp += 4; bb = 0; bc = 0;
+      let k = 0;
+      while (k < slen) {
+        let b = hval(D[dp]) * 16 + hval(D[dp + 1]);
+        win[wn % 32768] = b; wn += 1;
+        buf = buf + chrs[b];
+        if (buf.size >= 512) { print(buf); buf = ""; }
+        dp += 2; k += 1;
+      }
+    } else {
+      let hlit = 288;
+      let hdist = 32;
+      let hlens = mk_zeros(320);
+      let i = 0;
+      if (btype == 1) {
+        while (i < 144) { hlens[i] = 8; i += 1; }
+        while (i < 256) { hlens[i] = 9; i += 1; }
+        while (i < 280) { hlens[i] = 7; i += 1; }
+        while (i < 288) { hlens[i] = 8; i += 1; }
+        while (i < 320) { hlens[i] = 5; i += 1; }
+      } else {
+        while (bc < 14) {
+          bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * pow2[bc];
+          dp += 2; bc += 8;
+        }
+        hlit = (bb % 32) + 257; bb = bb / 32;
+        hdist = (bb % 32) + 1; bb = bb / 32;
+        let hclen = (bb % 16) + 4; bb = bb / 16; bc -= 14;
+        let clh = mk_zeros(19);
+        i = 0;
+        while (i < hclen) {
+          while (bc < 3) {
+            bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * pow2[bc];
+            dp += 2; bc += 8;
+          }
+          clh[clord[i]] = bb % 8; bb = bb / 8; bc -= 3;
+          i += 1;
+        }
+        let ct = build_tree(clh, 19, pow2);
+        let csym = ct[0]; let clen = ct[1]; let csz = ct[2]; let cm = ct[3];
+        let tot = hlit + hdist;
+        let idx2 = 0;
+        while (idx2 < tot) {
+          while (bc < cm) {
+            bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * pow2[bc];
+            dp += 2; bc += 8;
+          }
+          let pk = bb % csz;
+          let sym = csym[pk];
+          let bl = clen[pk];
+          bb = bb / pow2[bl]; bc -= bl;
+          if (sym < 16) {
+            hlens[idx2] = sym; idx2 += 1;
+          } else {
+            let rep = 0; let rv = 0;
+            if (sym == 16) {
+              while (bc < 2) { bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * pow2[bc]; dp += 2; bc += 8; }
+              rep = 3 + (bb % 4); bb = bb / 4; bc -= 2; rv = hlens[idx2 - 1];
+            } else if (sym == 17) {
+              while (bc < 3) { bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * pow2[bc]; dp += 2; bc += 8; }
+              rep = 3 + (bb % 8); bb = bb / 8; bc -= 3;
+            } else {
+              while (bc < 7) { bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * pow2[bc]; dp += 2; bc += 8; }
+              rep = 11 + (bb % 128); bb = bb / 128; bc -= 7;
+            }
+            let rk = 0;
+            while (rk < rep) { hlens[idx2] = rv; idx2 += 1; rk += 1; }
+          }
+        }
+      }
+      let dl = mk_zeros(hdist);
+      i = 0;
+      while (i < hdist) { dl[i] = hlens[hlit + i]; i += 1; }
+      let lt = build_tree(hlens, hlit, pow2);
+      let dt = build_tree(dl, hdist, pow2);
+      let lsym = lt[0]; let llen = lt[1]; let lsz = lt[2]; let lm = lt[3];
+      let dsym_t = dt[0]; let dlen_t = dt[1]; let dsz = dt[2]; let dm = dt[3];
+      let done = 0;
+      while (done == 0) {
+        while (bc < lm) {
+          bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * pow2[bc];
+          dp += 2; bc += 8;
+        }
+        let lpk = bb % lsz;
+        let sym = lsym[lpk];
+        let bl = llen[lpk];
+        bb = bb / pow2[bl]; bc -= bl;
+        if (sym < 256) {
+          win[wn % 32768] = sym; wn += 1;
+          buf = buf + chrs[sym];
+          if (buf.size >= 512) { print(buf); buf = ""; }
+        } else if (sym == 256) {
+          done = 1;
+        } else {
+          let lidx = sym - 257;
+          let eb = lex[lidx];
+          let mlen = lbase[lidx];
+          if (eb > 0) {
+            while (bc < eb) { bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * pow2[bc]; dp += 2; bc += 8; }
+            mlen = mlen + (bb % pow2[eb]); bb = bb / pow2[eb]; bc -= eb;
+          }
+          while (bc < dm) { bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * pow2[bc]; dp += 2; bc += 8; }
+          let dpk = bb % dsz;
+          let dsym = dsym_t[dpk];
+          let dbl = dlen_t[dpk];
+          bb = bb / pow2[dbl]; bc -= dbl;
+          let db = dex[dsym];
+          let dist = dbase[dsym];
+          if (db > 0) {
+            while (bc < db) { bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * pow2[bc]; dp += 2; bc += 8; }
+            dist = dist + (bb % pow2[db]); bb = bb / pow2[db]; bc -= db;
+          }
+          let rk = 0;
+          while (rk < mlen) {
+            let b = win[(wn - dist) % 32768];
+            win[wn % 32768] = b; wn += 1;
+            buf = buf + chrs[b];
+            if (buf.size >= 512) { print(buf); buf = ""; }
+            rk += 1;
+          }
+        }
+      }
+    }
+  }
+  if (buf.size > 0) { print(buf); }
+}
+
+event main {
+  let chrs = ["\x00","\x01","\x02","\x03","\x04","\x05","\x06","\x07","\x08","\x09","\n","\x0b","\x0c","\r","\x0e","\x0f","\x10","\x11","\x12","\x13","\x14","\x15","\x16","\x17","\x18","\x19","\x1a","\x1b","\x1c","\x1d","\x1e","\x1f"," ","!","\"","#","$","%","&","'","(",")","*","+",",","-",".","/","0","1","2","3","4","5","6","7","8","9",":",";","<","=",">","?","@","A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z","[","\\","]","^","_","`","a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z","{","|","}","~","\x7f"];
+  let lbase = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+  let lex = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+  let dbase = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+  let dex = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+  let clord = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+  let pow2 = [1,2,4,8,16,32,64,128,256,512,1024,2048,4096,8192,16384,32768,65536,131072,262144,524288,1048576,2097152,4194304,8388608,16777216,33554432,67108864,134217728,268435456,536870912,1073741824,2147483648];
+  let d = "__INSERT_TABLE__";
+  inflate_slot(d, 96, chrs, lbase, lex, dbase, dex, clord, pow2);
+  print(d);
+  inflate_slot(d, 97, chrs, lbase, lex, dbase, dex, clord, pow2);
+}

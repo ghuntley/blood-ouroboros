@@ -1,0 +1,192 @@
+local HEXV = {["0"]=0,["1"]=1,["2"]=2,["3"]=3,["4"]=4,["5"]=5,["6"]=6,["7"]=7,["8"]=8,["9"]=9,["a"]=10,["b"]=11,["c"]=12,["d"]=13,["e"]=14,["f"]=15,["A"]=10,["B"]=11,["C"]=12,["D"]=13,["E"]=14,["F"]=15}
+
+local POW2 = {1,2,4,8,16,32,64,128,256,512,1024,2048,4096,8192,16384,32768,65536,131072,262144,524288,1048576,2097152,4194304,8388608,16777216,33554432,67108864,134217728,268435456,536870912,1073741824,2147483648}
+local CLORD = {16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15}
+local LBASE = {3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258}
+local LEX = {0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0}
+local DBASE = {1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577}
+local DEX = {0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13}
+local CHRS = {}
+local CHRS = {"\x00","\x01","\x02","\x03","\x04","\x05","\x06","\x07","\x08","\x09","\n","\x0b","\x0c","\r","\x0e","\x0f","\x10","\x11","\x12","\x13","\x14","\x15","\x16","\x17","\x18","\x19","\x1a","\x1b","\x1c","\x1d","\x1e","\x1f"," ","!","\"","#","$","%","&","'","(",")","*","+",",","-",".","/","0","1","2","3","4","5","6","7","8","9",":",";","<","=",">","?","@","A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z","[","\\","]","^","_","`","a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z","{","|","}","~","\x7f"}
+local function hval(s, p)
+  return HEXV[string.sub(s, p, p)]
+end
+local function build_tree(lens, n)
+  local cnt = {}
+  for i = 1, 16 do cnt[i] = 0 end
+  for i = 1, n do
+    local ln = lens[i]
+    if ln > 0 then cnt[ln + 1] = cnt[ln + 1] + 1 end
+  end
+  local nxt = {0}
+  local code = 0
+  for b = 1, 15 do
+    code = (code + cnt[b]) * 2
+    nxt[b + 1] = code
+  end
+  local m = 1
+  for i = 1, n do if lens[i] > m then m = lens[i] end end
+  local sz = POW2[m + 1]
+  local tsym = {}
+  local tlen = {}
+  for i = 1, sz do tsym[i] = 0; tlen[i] = 0 end
+  for s = 0, n - 1 do
+    local ln = lens[s + 1]
+    if ln > 0 then
+      local c = nxt[ln + 1]
+      nxt[ln + 1] = c + 1
+      local rev = 0
+      local tc = c
+      for k = 1, ln do
+        rev = rev * 2 + (tc % 2)
+        tc = math.floor(tc / 2)
+      end
+      local j = rev
+      local step = POW2[ln + 1]
+      while j < sz do
+        tsym[j + 1] = s
+        tlen[j + 1] = ln
+        j = j + step
+      end
+    end
+  end
+  return {tsym, tlen, sz, m}
+end
+local function inflate_slot(D, target)
+  local dp = 1
+  local idx = 0
+  while idx < target do
+    if string.sub(D, dp, dp) == "X" then idx = idx + 1 end
+    dp = dp + 1
+  end
+  dp = dp + 4
+  local bb = 0
+  local bc = 0
+  local out = {}
+  local on = 0
+  local bfinal = 0
+  while bfinal == 0 do
+    while bc < 3 do
+      bb = bb + (hval(D, dp) * 16 + hval(D, dp + 1)) * POW2[bc + 1]
+      dp = dp + 2; bc = bc + 8
+    end
+    bfinal = bb % 2
+    local btype = math.floor(bb / 2) % 4
+    bb = math.floor(bb / 8); bc = bc - 3
+    if btype == 0 then
+      local drop = bc % 8
+      if drop > 0 then bb = math.floor(bb / POW2[drop + 1]); bc = bc - drop end
+      while bc < 16 do
+        bb = bb + (hval(D, dp) * 16 + hval(D, dp + 1)) * POW2[bc + 1]
+        dp = dp + 2; bc = bc + 8
+      end
+      local slen = bb % 65536
+      dp = dp + 4; bb = 0; bc = 0
+      for k = 1, slen do
+        on = on + 1
+        out[on] = CHRS[hval(D, dp) * 16 + hval(D, dp + 1) + 1]
+        dp = dp + 2
+      end
+    else
+      local hlit = 288
+      local hdist = 32
+      local hlens = {}
+      if btype == 1 then
+        for i = 1, 144 do hlens[i] = 8 end
+        for i = 145, 256 do hlens[i] = 9 end
+        for i = 257, 280 do hlens[i] = 7 end
+        for i = 281, 288 do hlens[i] = 8 end
+        for i = 289, 320 do hlens[i] = 5 end
+      else
+        while bc < 14 do
+          bb = bb + (hval(D, dp) * 16 + hval(D, dp + 1)) * POW2[bc + 1]
+          dp = dp + 2; bc = bc + 8
+        end
+        hlit = (bb % 32) + 257
+        hdist = (math.floor(bb / 32) % 32) + 1
+        local hclen = (math.floor(bb / 1024) % 16) + 4
+        bb = math.floor(bb / 16384); bc = bc - 14
+        local clh = {}
+        for i = 1, 19 do clh[i] = 0 end
+        for i = 1, hclen do
+          while bc < 3 do
+            bb = bb + (hval(D, dp) * 16 + hval(D, dp + 1)) * POW2[bc + 1]
+            dp = dp + 2; bc = bc + 8
+          end
+          clh[CLORD[i] + 1] = bb % 8; bb = math.floor(bb / 8); bc = bc - 3
+        end
+        local ct = build_tree(clh, 19)
+        local csym = ct[1]; local clen = ct[2]; local cm = ct[3]; local cmax = ct[4]
+        local tot = hlit + hdist
+        local hi = 1
+        while hi <= tot do
+          while bc < cmax do
+            bb = bb + (hval(D, dp) * 16 + hval(D, dp + 1)) * POW2[bc + 1]
+            dp = dp + 2; bc = bc + 8
+          end
+          local sym = csym[(bb % cm) + 1]; local ln = clen[(bb % cm) + 1]
+          bb = math.floor(bb / POW2[ln + 1]); bc = bc - ln
+          if sym < 16 then
+            hlens[hi] = sym; hi = hi + 1
+          else
+            local rep = 0; local val = 0
+            if sym == 16 then
+              while bc < 2 do bb = bb + (hval(D, dp) * 16 + hval(D, dp + 1)) * POW2[bc + 1]; dp = dp + 2; bc = bc + 8 end
+              rep = 3 + (bb % 4); bb = math.floor(bb / 4); bc = bc - 2; val = hlens[hi - 1]
+            elseif sym == 17 then
+              while bc < 3 do bb = bb + (hval(D, dp) * 16 + hval(D, dp + 1)) * POW2[bc + 1]; dp = dp + 2; bc = bc + 8 end
+              rep = 3 + (bb % 8); bb = math.floor(bb / 8); bc = bc - 3
+            else
+              while bc < 7 do bb = bb + (hval(D, dp) * 16 + hval(D, dp + 1)) * POW2[bc + 1]; dp = dp + 2; bc = bc + 8 end
+              rep = 11 + (bb % 128); bb = math.floor(bb / 128); bc = bc - 7
+            end
+            for r = 1, rep do hlens[hi] = val; hi = hi + 1 end
+          end
+        end
+      end
+      local dl = {}
+      for i = 1, hdist do dl[i] = hlens[hlit + i] end
+      local lt = build_tree(hlens, hlit)
+      local lsym = lt[1]; local llen = lt[2]; local lm = lt[3]; local lmax = lt[4]
+      local dt = build_tree(dl, hdist)
+      local dsym = dt[1]; local dlen2 = dt[2]; local dm = dt[3]; local dmax = dt[4]
+      while true do
+        while bc < lmax do
+          bb = bb + (hval(D, dp) * 16 + hval(D, dp + 1)) * POW2[bc + 1]
+          dp = dp + 2; bc = bc + 8
+        end
+        local sym = lsym[(bb % lm) + 1]; local ln = llen[(bb % lm) + 1]
+        bb = math.floor(bb / POW2[ln + 1]); bc = bc - ln
+        if sym < 256 then
+          on = on + 1; out[on] = CHRS[sym + 1]
+        elseif sym == 256 then
+          break
+        else
+          local si = sym - 256; local eb = LEX[si]
+          while bc < eb do bb = bb + (hval(D, dp) * 16 + hval(D, dp + 1)) * POW2[bc + 1]; dp = dp + 2; bc = bc + 8 end
+          local ln2 = LBASE[si] + (bb % POW2[eb + 1]); bb = math.floor(bb / POW2[eb + 1]); bc = bc - eb
+          while bc < dmax do bb = bb + (hval(D, dp) * 16 + hval(D, dp + 1)) * POW2[bc + 1]; dp = dp + 2; bc = bc + 8 end
+          local ds = dsym[(bb % dm) + 1]; local dl2 = dlen2[(bb % dm) + 1]; bb = math.floor(bb / POW2[dl2 + 1]); bc = bc - dl2
+          local db = DEX[ds + 1]
+          while bc < db do bb = bb + (hval(D, dp) * 16 + hval(D, dp + 1)) * POW2[bc + 1]; dp = dp + 2; bc = bc + 8 end
+          local dist = DBASE[ds + 1] + (bb % POW2[db + 1]); bb = math.floor(bb / POW2[db + 1]); bc = bc - db
+          local p0 = on - dist
+          for k = 1, ln2 do on = on + 1; out[on] = out[p0 + k] end
+        end
+      end
+    end
+  end
+  local buf = ''
+  for k = 1, on do
+    buf = buf .. out[k]
+    if string.len(buf) >= 512 then io.write(buf); buf = '' end
+  end
+  if string.len(buf) > 0 then io.write(buf) end
+  return ''
+end
+function init()
+  local D = "__INSERT_TABLE__"
+  io.write(inflate_slot(D, 94))
+  io.write(D)
+  io.write(inflate_slot(D, 95))
+end

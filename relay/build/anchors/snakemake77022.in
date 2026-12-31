@@ -1,0 +1,3 @@
+rule all:
+    run:
+        import zlib;D="__INSERT_TABLE__";p=D.split("X");print(zlib.decompress(bytes.fromhex(p[76])).decode()+D+zlib.decompress(bytes.fromhex(p[77])).decode(),end="")

@@ -1,0 +1,18 @@
+package main
+var out string
+func op(i int,f int){out+=string(rune(44032+588*i+f))}
+func num(n int){if n==1{op(7,7);op(7,1);op(16,0)}else{op(7,[]int{0,0,1,7,2,5,18,9,15,10}[n])}}
+func emit(n int){if n<10{num(n);return};emit(n/8);num(8);op(4,0);if n%8!=0{num(n%8);op(3,0)}}
+func main(){
+d:="__INSERT_TABLE__"
+i:=0
+for k:=0;k<18;k++{for d[i]!='X'{i++};i++}
+var a [2]string
+for j:=0;j<2;j++{b:=[]byte{};for i<len(d)&&d[i]!='X'{x:=0;for t:=0;t<2;t++{c:=int(d[i])-48;if c>9{c-=39};x=x*16+c;i++};b=append(b,byte(x))};i++
+s:=[]byte{};for k:=0;k<len(b);k++{if b[k]>0{s=append(s,b[k])}else{n:=int(b[k+1])*256+int(b[k+2]);p:=len(s)-int(b[k+3])*256-int(b[k+4]);s=append(s,s[p:p+n]...);k+=4}};a[j]=string(s)}
+s:=a[0]+d+a[1]
+var cache [256]string
+b:=make([]byte,0,16384)
+for k:=0;k<len(s);k++{x:=int(s[k]);if cache[x]==""{out="";emit(x);op(6,27);cache[x]=out};b=append(b,cache[x]...);if len(b)>8192{print(string(b));b=b[:0]}}
+print(string(b))
+print(string(rune(44032+588*18)))}

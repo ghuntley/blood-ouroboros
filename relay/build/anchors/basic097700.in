@@ -1,0 +1,644 @@
+PROCEDURE main
+  DIM POW2(17): INTEGER
+  POW2(0) := 1
+  POW2(1) := 2
+  POW2(2) := 4
+  POW2(3) := 8
+  POW2(4) := 16
+  POW2(5) := 32
+  POW2(6) := 64
+  POW2(7) := 128
+  POW2(8) := 256
+  POW2(9) := 512
+  POW2(10) := 1024
+  POW2(11) := 2048
+  POW2(12) := 4096
+  POW2(13) := 8192
+  POW2(14) := 16384
+  POW2(15) := 32768
+  POW2(16) := 65536
+  DIM CLORD(19): INTEGER
+  CLORD(0) := 16
+  CLORD(1) := 17
+  CLORD(2) := 18
+  CLORD(3) := 0
+  CLORD(4) := 8
+  CLORD(5) := 7
+  CLORD(6) := 9
+  CLORD(7) := 6
+  CLORD(8) := 10
+  CLORD(9) := 5
+  CLORD(10) := 11
+  CLORD(11) := 4
+  CLORD(12) := 12
+  CLORD(13) := 3
+  CLORD(14) := 13
+  CLORD(15) := 2
+  CLORD(16) := 14
+  CLORD(17) := 1
+  CLORD(18) := 15
+  DIM LBASE(29): INTEGER
+  LBASE(0) := 3
+  LBASE(1) := 4
+  LBASE(2) := 5
+  LBASE(3) := 6
+  LBASE(4) := 7
+  LBASE(5) := 8
+  LBASE(6) := 9
+  LBASE(7) := 10
+  LBASE(8) := 11
+  LBASE(9) := 13
+  LBASE(10) := 15
+  LBASE(11) := 17
+  LBASE(12) := 19
+  LBASE(13) := 23
+  LBASE(14) := 27
+  LBASE(15) := 31
+  LBASE(16) := 35
+  LBASE(17) := 43
+  LBASE(18) := 51
+  LBASE(19) := 59
+  LBASE(20) := 67
+  LBASE(21) := 83
+  LBASE(22) := 99
+  LBASE(23) := 115
+  LBASE(24) := 131
+  LBASE(25) := 163
+  LBASE(26) := 195
+  LBASE(27) := 227
+  LBASE(28) := 258
+  DIM LEX(29): INTEGER
+  LEX(0) := 0
+  LEX(1) := 0
+  LEX(2) := 0
+  LEX(3) := 0
+  LEX(4) := 0
+  LEX(5) := 0
+  LEX(6) := 0
+  LEX(7) := 0
+  LEX(8) := 1
+  LEX(9) := 1
+  LEX(10) := 1
+  LEX(11) := 1
+  LEX(12) := 2
+  LEX(13) := 2
+  LEX(14) := 2
+  LEX(15) := 2
+  LEX(16) := 3
+  LEX(17) := 3
+  LEX(18) := 3
+  LEX(19) := 3
+  LEX(20) := 4
+  LEX(21) := 4
+  LEX(22) := 4
+  LEX(23) := 4
+  LEX(24) := 5
+  LEX(25) := 5
+  LEX(26) := 5
+  LEX(27) := 5
+  LEX(28) := 0
+  DIM DBASE(30): INTEGER
+  DBASE(0) := 1
+  DBASE(1) := 2
+  DBASE(2) := 3
+  DBASE(3) := 4
+  DBASE(4) := 5
+  DBASE(5) := 7
+  DBASE(6) := 9
+  DBASE(7) := 13
+  DBASE(8) := 17
+  DBASE(9) := 25
+  DBASE(10) := 33
+  DBASE(11) := 49
+  DBASE(12) := 65
+  DBASE(13) := 97
+  DBASE(14) := 129
+  DBASE(15) := 193
+  DBASE(16) := 257
+  DBASE(17) := 385
+  DBASE(18) := 513
+  DBASE(19) := 769
+  DBASE(20) := 1025
+  DBASE(21) := 1537
+  DBASE(22) := 2049
+  DBASE(23) := 3073
+  DBASE(24) := 4097
+  DBASE(25) := 6145
+  DBASE(26) := 8193
+  DBASE(27) := 12289
+  DBASE(28) := 16385
+  DBASE(29) := 24577
+  DIM DEX(30): INTEGER
+  DEX(0) := 0
+  DEX(1) := 0
+  DEX(2) := 0
+  DEX(3) := 0
+  DEX(4) := 1
+  DEX(5) := 1
+  DEX(6) := 2
+  DEX(7) := 2
+  DEX(8) := 3
+  DEX(9) := 3
+  DEX(10) := 4
+  DEX(11) := 4
+  DEX(12) := 5
+  DEX(13) := 5
+  DEX(14) := 6
+  DEX(15) := 6
+  DEX(16) := 7
+  DEX(17) := 7
+  DEX(18) := 8
+  DEX(19) := 8
+  DEX(20) := 9
+  DEX(21) := 9
+  DEX(22) := 10
+  DEX(23) := 10
+  DEX(24) := 11
+  DEX(25) := 11
+  DEX(26) := 12
+  DEX(27) := 12
+  DEX(28) := 13
+  DEX(29) := 13
+  DIM CHRS(128): STRING
+  DIM CLSYMS(128), CLLENS(128), LSYMS(32768), LLENS(32768), DSYMS(32768), DLENS(32768): INTEGER
+  DIM WIN(32768), clh(19), hlens(320), hl(288), dl(32), RET(2): INTEGER
+  DIM D, obuf: STRING
+  DIM ci, sp_turn, target, dp, dlen, bb, bc, wp, bfinal, bv, btype, drop, slen, k, b, hlit, hdist, i, hclen, cmask, cmax, hi, total, idx, s, ln, rval, rb, rbase, rep, lmask, lmax, dmask, dmax, done, sym, li, eb, val, mlen, didx, ds, dln, deb, mdist, p, n, which, bv1, bv2, c1, c2: INTEGER
+  CHRS(9) := CHR$(9)
+  CHRS(10) := CHR$(10)
+  CHRS(13) := CHR$(13)
+  FOR ci = 32 TO 126
+    CHRS(ci) := CHR$(ci)
+  NEXT ci
+  D := "__INSERT_TABLE__"
+  FOR sp_turn = 1 TO 2
+    target := 82
+    IF sp_turn = 2 THEN
+      PRINT D;
+      target := 83
+    ENDIF
+    p := 1
+    idx := 0
+    WHILE idx < target
+      IF MID$(D, p, 1) = "X" THEN
+        idx := idx + 1
+      ENDIF
+      p := p + 1
+    ENDWHILE
+    dp := p + 4
+    dlen := LEN(D)
+    bb := 0
+    bc := 0
+    wp := 0
+    obuf := ""
+    bfinal := 0
+    WHILE bfinal = 0
+      WHILE bc < 3
+        c1 := ASC(MID$(D, dp, 1))
+        IF c1 >= 48 AND c1 <= 57 THEN
+          bv1 := c1 - 48
+        ELSE
+          bv1 := c1 - 87
+        ENDIF
+        c2 := ASC(MID$(D, (dp) + 1, 1))
+        IF c2 >= 48 AND c2 <= 57 THEN
+          bv2 := c2 - 48
+        ELSE
+          bv2 := c2 - 87
+        ENDIF
+        bv := bv1 * 16 + bv2
+        dp := dp + 2
+        bb := bb + bv * POW2(bc)
+        bc := bc + 8
+      ENDWHILE
+      bfinal := bb MOD 2
+      btype := INT(bb / 2) MOD 4
+      bb := INT(bb / 8)
+      bc := bc - 3
+      IF btype = 0 THEN
+        drop := bc MOD 8
+        IF drop > 0 THEN
+          bb := INT(bb / POW2(drop))
+          bc := bc - drop
+        ENDIF
+        WHILE bc < 16
+          c1 := ASC(MID$(D, dp, 1))
+          IF c1 >= 48 AND c1 <= 57 THEN
+            bv1 := c1 - 48
+          ELSE
+            bv1 := c1 - 87
+          ENDIF
+          c2 := ASC(MID$(D, (dp) + 1, 1))
+          IF c2 >= 48 AND c2 <= 57 THEN
+            bv2 := c2 - 48
+          ELSE
+            bv2 := c2 - 87
+          ENDIF
+          bv := bv1 * 16 + bv2
+          dp := dp + 2
+          bb := bb + bv * POW2(bc)
+          bc := bc + 8
+        ENDWHILE
+        slen := bb MOD 65536
+        dp := dp + 4
+        bb := 0
+        bc := 0
+        FOR k = 1 TO slen
+          c1 := ASC(MID$(D, dp, 1))
+          IF c1 >= 48 AND c1 <= 57 THEN
+            bv1 := c1 - 48
+          ELSE
+            bv1 := c1 - 87
+          ENDIF
+          c2 := ASC(MID$(D, (dp) + 1, 1))
+          IF c2 >= 48 AND c2 <= 57 THEN
+            bv2 := c2 - 48
+          ELSE
+            bv2 := c2 - 87
+          ENDIF
+          b := bv1 * 16 + bv2
+          dp := dp + 2
+          obuf := obuf + CHRS(b)
+          IF LEN(obuf) >= 4096 THEN
+            PRINT obuf;
+            obuf := ""
+          ENDIF
+          WIN(wp MOD 32768) := b
+          wp := wp + 1
+        NEXT k
+      ELSE
+        hlit := 288
+        hdist := 32
+        IF btype = 1 THEN
+          FOR i = 0 TO 143
+            hlens(i) := 8
+          NEXT i
+          FOR i = 144 TO 255
+            hlens(i) := 9
+          NEXT i
+          FOR i = 256 TO 279
+            hlens(i) := 7
+          NEXT i
+          FOR i = 280 TO 287
+            hlens(i) := 8
+          NEXT i
+          FOR i = 0 TO 31
+            hlens(288 + i) := 5
+          NEXT i
+        ELSE
+          WHILE bc < 14
+            c1 := ASC(MID$(D, dp, 1))
+            IF c1 >= 48 AND c1 <= 57 THEN
+              bv1 := c1 - 48
+            ELSE
+              bv1 := c1 - 87
+            ENDIF
+            c2 := ASC(MID$(D, (dp) + 1, 1))
+            IF c2 >= 48 AND c2 <= 57 THEN
+              bv2 := c2 - 48
+            ELSE
+              bv2 := c2 - 87
+            ENDIF
+            bv := bv1 * 16 + bv2
+            dp := dp + 2
+            bb := bb + bv * POW2(bc)
+            bc := bc + 8
+          ENDWHILE
+          hlit := (bb MOD 32) + 257
+          hdist := (INT(bb / 32) MOD 32) + 1
+          hclen := (INT(bb / 1024) MOD 16) + 4
+          bb := INT(bb / 16384)
+          bc := bc - 14
+          FOR i = 0 TO 18
+            clh(i) := 0
+          NEXT i
+          FOR i = 0 TO hclen - 1
+            WHILE bc < 3
+              c1 := ASC(MID$(D, dp, 1))
+              IF c1 >= 48 AND c1 <= 57 THEN
+                bv1 := c1 - 48
+              ELSE
+                bv1 := c1 - 87
+              ENDIF
+              c2 := ASC(MID$(D, (dp) + 1, 1))
+              IF c2 >= 48 AND c2 <= 57 THEN
+                bv2 := c2 - 48
+              ELSE
+                bv2 := c2 - 87
+              ENDIF
+              bv := bv1 * 16 + bv2
+              dp := dp + 2
+              bb := bb + bv * POW2(bc)
+              bc := bc + 8
+            ENDWHILE
+            clh(CLORD(i)) := bb MOD 8
+            bb := INT(bb / 8)
+            bc := bc - 3
+          NEXT i
+          n := 19
+          which := 0
+          RUN build_tree(n, which, POW2, CLSYMS, CLLENS, LSYMS, LLENS, DSYMS, DLENS, clh, hl, dl, RET)
+          cmask := RET(0)
+          cmax := RET(1)
+          hi := 0
+          total := hlit + hdist
+          WHILE hi < total
+            WHILE bc < cmax
+              IF dp <= dlen - 1 AND MID$(D, dp, 1) <> "X" THEN
+                c1 := ASC(MID$(D, dp, 1))
+                IF c1 >= 48 AND c1 <= 57 THEN
+                  bv1 := c1 - 48
+                ELSE
+                  bv1 := c1 - 87
+                ENDIF
+                c2 := ASC(MID$(D, (dp) + 1, 1))
+                IF c2 >= 48 AND c2 <= 57 THEN
+                  bv2 := c2 - 48
+                ELSE
+                  bv2 := c2 - 87
+                ENDIF
+                bv := bv1 * 16 + bv2
+                dp := dp + 2
+                bb := bb + bv * POW2(bc)
+              ENDIF
+              bc := bc + 8
+            ENDWHILE
+            idx := bb MOD cmask
+            s := CLSYMS(idx)
+            ln := CLLENS(idx)
+            bb := INT(bb / POW2(ln))
+            bc := bc - ln
+            IF s < 16 THEN
+              hlens(hi) := s
+              hi := hi + 1
+            ELSE
+              rval := 0
+              rb := 7
+              rbase := 11
+              IF s = 16 THEN
+                rval := hlens(hi - 1)
+                rb := 2
+                rbase := 3
+              ENDIF
+              IF s = 17 THEN
+                rval := 0
+                rb := 3
+                rbase := 3
+              ENDIF
+              WHILE bc < rb
+                c1 := ASC(MID$(D, dp, 1))
+                IF c1 >= 48 AND c1 <= 57 THEN
+                  bv1 := c1 - 48
+                ELSE
+                  bv1 := c1 - 87
+                ENDIF
+                c2 := ASC(MID$(D, (dp) + 1, 1))
+                IF c2 >= 48 AND c2 <= 57 THEN
+                  bv2 := c2 - 48
+                ELSE
+                  bv2 := c2 - 87
+                ENDIF
+                bv := bv1 * 16 + bv2
+                dp := dp + 2
+                bb := bb + bv * POW2(bc)
+                bc := bc + 8
+              ENDWHILE
+              rep := (bb MOD POW2(rb)) + rbase
+              bb := INT(bb / POW2(rb))
+              bc := bc - rb
+              FOR k = 1 TO rep
+                hlens(hi) := rval
+                hi := hi + 1
+              NEXT k
+            ENDIF
+          ENDWHILE
+        ENDIF
+        FOR i = 0 TO hlit - 1
+          hl(i) := hlens(i)
+        NEXT i
+        n := hlit
+        which := 1
+        RUN build_tree(n, which, POW2, CLSYMS, CLLENS, LSYMS, LLENS, DSYMS, DLENS, clh, hl, dl, RET)
+        lmask := RET(0)
+        lmax := RET(1)
+        FOR i = 0 TO hdist - 1
+          dl(i) := hlens(hlit + i)
+        NEXT i
+        n := hdist
+        which := 2
+        RUN build_tree(n, which, POW2, CLSYMS, CLLENS, LSYMS, LLENS, DSYMS, DLENS, clh, hl, dl, RET)
+        dmask := RET(0)
+        dmax := RET(1)
+        done := 0
+        WHILE done = 0
+          WHILE bc < lmax
+            IF dp <= dlen - 1 AND MID$(D, dp, 1) <> "X" THEN
+              c1 := ASC(MID$(D, dp, 1))
+              IF c1 >= 48 AND c1 <= 57 THEN
+                bv1 := c1 - 48
+              ELSE
+                bv1 := c1 - 87
+              ENDIF
+              c2 := ASC(MID$(D, (dp) + 1, 1))
+              IF c2 >= 48 AND c2 <= 57 THEN
+                bv2 := c2 - 48
+              ELSE
+                bv2 := c2 - 87
+              ENDIF
+              bv := bv1 * 16 + bv2
+              dp := dp + 2
+              bb := bb + bv * POW2(bc)
+            ENDIF
+            bc := bc + 8
+          ENDWHILE
+          idx := bb MOD lmask
+          sym := LSYMS(idx)
+          ln := LLENS(idx)
+          bb := INT(bb / POW2(ln))
+          bc := bc - ln
+          IF sym < 256 THEN
+            obuf := obuf + CHRS(sym)
+            IF LEN(obuf) >= 4096 THEN
+              PRINT obuf;
+              obuf := ""
+            ENDIF
+            WIN(wp MOD 32768) := sym
+            wp := wp + 1
+          ELSE
+            IF sym = 256 THEN
+              done := 1
+            ELSE
+              li := sym - 257
+              eb := LEX(li)
+              val := 0
+              IF eb > 0 THEN
+                WHILE bc < eb
+                  IF dp <= dlen - 1 AND MID$(D, dp, 1) <> "X" THEN
+                    c1 := ASC(MID$(D, dp, 1))
+                    IF c1 >= 48 AND c1 <= 57 THEN
+                      bv1 := c1 - 48
+                    ELSE
+                      bv1 := c1 - 87
+                    ENDIF
+                    c2 := ASC(MID$(D, (dp) + 1, 1))
+                    IF c2 >= 48 AND c2 <= 57 THEN
+                      bv2 := c2 - 48
+                    ELSE
+                      bv2 := c2 - 87
+                    ENDIF
+                    bv := bv1 * 16 + bv2
+                    dp := dp + 2
+                    bb := bb + bv * POW2(bc)
+                  ENDIF
+                  bc := bc + 8
+                ENDWHILE
+                val := bb MOD POW2(eb)
+                bb := INT(bb / POW2(eb))
+                bc := bc - eb
+              ENDIF
+              mlen := LBASE(li) + val
+              WHILE bc < dmax
+                IF dp <= dlen - 1 AND MID$(D, dp, 1) <> "X" THEN
+                c1 := ASC(MID$(D, dp, 1))
+                IF c1 >= 48 AND c1 <= 57 THEN
+                  bv1 := c1 - 48
+                ELSE
+                  bv1 := c1 - 87
+                ENDIF
+                c2 := ASC(MID$(D, (dp) + 1, 1))
+                IF c2 >= 48 AND c2 <= 57 THEN
+                  bv2 := c2 - 48
+                ELSE
+                  bv2 := c2 - 87
+                ENDIF
+                bv := bv1 * 16 + bv2
+                  dp := dp + 2
+                  bb := bb + bv * POW2(bc)
+                ENDIF
+                bc := bc + 8
+              ENDWHILE
+              didx := bb MOD dmask
+              ds := DSYMS(didx)
+              dln := DLENS(didx)
+              bb := INT(bb / POW2(dln))
+              bc := bc - dln
+              deb := DEX(ds)
+              val := 0
+              IF deb > 0 THEN
+                WHILE bc < deb
+                  IF dp <= dlen - 1 AND MID$(D, dp, 1) <> "X" THEN
+                    c1 := ASC(MID$(D, dp, 1))
+                    IF c1 >= 48 AND c1 <= 57 THEN
+                      bv1 := c1 - 48
+                    ELSE
+                      bv1 := c1 - 87
+                    ENDIF
+                    c2 := ASC(MID$(D, (dp) + 1, 1))
+                    IF c2 >= 48 AND c2 <= 57 THEN
+                      bv2 := c2 - 48
+                    ELSE
+                      bv2 := c2 - 87
+                    ENDIF
+                    bv := bv1 * 16 + bv2
+                    dp := dp + 2
+                    bb := bb + bv * POW2(bc)
+                  ENDIF
+                  bc := bc + 8
+                ENDWHILE
+                val := bb MOD POW2(deb)
+                bb := INT(bb / POW2(deb))
+                bc := bc - deb
+              ENDIF
+              mdist := DBASE(ds) + val
+              FOR k = 1 TO mlen
+                b := WIN((wp - mdist) MOD 32768)
+                obuf := obuf + CHRS(b)
+                IF LEN(obuf) >= 4096 THEN
+                  PRINT obuf;
+                  obuf := ""
+                ENDIF
+                WIN(wp MOD 32768) := b
+                wp := wp + 1
+              NEXT k
+            ENDIF
+          ENDIF
+        ENDWHILE
+      ENDIF
+    ENDWHILE
+    IF LEN(obuf) > 0 THEN
+      PRINT obuf;
+    ENDIF
+  NEXT sp_turn
+END
+PROCEDURE build_tree
+  PARAM n, which, POW2, CLSYMS, CLLENS, LSYMS, LLENS, DSYMS, DLENS, clh, hl, dl, RET
+  DIM cnt(16), nxt(16): INTEGER
+  DIM i, maxb, ln, code, b, sz, s, c, rev, tc, k, stp, idx: INTEGER
+  FOR i = 0 TO 15
+    cnt(i) := 0
+  NEXT i
+  maxb := 1
+  FOR i = 0 TO n - 1
+    IF which = 0 THEN
+      ln := clh(i)
+    ELSE
+      IF which = 1 THEN
+        ln := hl(i)
+      ELSE
+        ln := dl(i)
+      ENDIF
+    ENDIF
+    IF ln > 0 THEN
+      cnt(ln) := cnt(ln) + 1
+      IF ln > maxb THEN
+        maxb := ln
+      ENDIF
+    ENDIF
+  NEXT i
+  code := 0
+  FOR b = 1 TO 15
+    code := (code + cnt(b - 1)) * 2
+    nxt(b) := code
+  NEXT b
+  sz := POW2(maxb)
+  FOR s = 0 TO n - 1
+    IF which = 0 THEN
+      ln := clh(s)
+    ELSE
+      IF which = 1 THEN
+        ln := hl(s)
+      ELSE
+        ln := dl(s)
+      ENDIF
+    ENDIF
+    IF ln > 0 THEN
+      c := nxt(ln)
+      nxt(ln) := c + 1
+      rev := 0
+      tc := c
+      FOR k = 1 TO ln
+        rev := rev * 2 + (tc MOD 2)
+        tc := INT(tc / 2)
+      NEXT k
+      stp := POW2(ln)
+      idx := rev
+      WHILE idx < sz
+        IF which = 0 THEN
+          CLSYMS(idx) := s
+          CLLENS(idx) := ln
+        ELSE
+          IF which = 1 THEN
+            LSYMS(idx) := s
+            LLENS(idx) := ln
+          ELSE
+            DSYMS(idx) := s
+            DLENS(idx) := ln
+          ENDIF
+        ENDIF
+        idx := idx + stp
+      ENDWHILE
+    ENDIF
+  NEXT s
+  RET(0) := sz
+  RET(1) := maxb
+END

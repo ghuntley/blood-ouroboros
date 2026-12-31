@@ -1,0 +1,365 @@
+
+fn idiv(a, b) {
+  return (a - (a % b)) / b
+}
+
+fn mset_zero(m, n) {
+  var i = 0
+  while i < n {
+    m.set(i, 0)
+    i += 1
+  }
+}
+
+fn hval(ch) {
+  if ch == "0" { return 0 }
+  if ch == "1" { return 1 }
+  if ch == "2" { return 2 }
+  if ch == "3" { return 3 }
+  if ch == "4" { return 4 }
+  if ch == "5" { return 5 }
+  if ch == "6" { return 6 }
+  if ch == "7" { return 7 }
+  if ch == "8" { return 8 }
+  if ch == "9" { return 9 }
+  if ch == "a" || ch == "A" { return 10 }
+  if ch == "b" || ch == "B" { return 11 }
+  if ch == "c" || ch == "C" { return 12 }
+  if ch == "d" || ch == "D" { return 13 }
+  if ch == "e" || ch == "E" { return 14 }
+  return 15
+}
+
+fn build_tree(lens, n, pow2) {
+  let cnt = Map.new()
+  mset_zero(cnt, 16)
+  var i = 0
+  while i < n {
+    let ln = lens.get(i).otherwise(0)
+    if ln > 0 {
+      cnt.set(ln, cnt.get(ln).otherwise(0) + 1)
+    }
+    i += 1
+  }
+  let nxt = Map.new()
+  nxt.set(0, 0)
+  var code = 0
+  var b = 1
+  while b <= 15 {
+    code = (code + cnt.get(b - 1).otherwise(0)) * 2
+    nxt.set(b, code)
+    b += 1
+  }
+  var m = 1
+  i = 0
+  while i < n {
+    let lv = lens.get(i).otherwise(0)
+    if lv > m {
+      m = lv
+    }
+    i += 1
+  }
+  let sz = pow2[m]
+  let tsym = Map.new()
+  let tlen = Map.new()
+  mset_zero(tsym, sz)
+  mset_zero(tlen, sz)
+  var s = 0
+  while s < n {
+    let ln = lens.get(s).otherwise(0)
+    if ln > 0 {
+      let c = nxt.get(ln).otherwise(0)
+      nxt.set(ln, c + 1)
+      var rev = 0
+      var tc = c
+      var k = 0
+      while k < ln {
+        rev = rev * 2 + (tc % 2)
+        tc = idiv(tc, 2)
+        k += 1
+      }
+      var j = rev
+      let step = pow2[ln]
+      while j < sz {
+        tsym.set(j, s)
+        tlen.set(j, ln)
+        j += step
+      }
+    }
+    s += 1
+  }
+  return [tsym, tlen, sz, m]
+}
+
+fn inflate_slot(D, target, chrs, lbase, lex, dbase, dex, clord, pow2) uses io {
+  var dp = 0
+  var idx = 0
+  while idx < target {
+    if D[dp] == "X" {
+      idx += 1
+    }
+    dp += 1
+  }
+  dp += 4
+  var bb = 0
+  var bc = 0
+  let win = Map.new()
+  var wn = 0
+  var buf = ""
+  var bfinal = 0
+  while bfinal == 0 {
+    while bc < 3 {
+      bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * pow2[bc]
+      dp += 2
+      bc += 8
+    }
+    bfinal = bb % 2
+    let btype = idiv(bb, 2) % 4
+    bb = idiv(bb, 8)
+    bc -= 3
+    if btype == 0 {
+      let drop = bc % 8
+      if drop > 0 {
+        bb = idiv(bb, pow2[drop])
+        bc -= drop
+      }
+      while bc < 16 {
+        bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * pow2[bc]
+        dp += 2
+        bc += 8
+      }
+      let slen = bb % 65536
+      dp += 4
+      bb = 0
+      bc = 0
+      var k = 0
+      while k < slen {
+        let b = hval(D[dp]) * 16 + hval(D[dp + 1])
+        win.set(wn % 32768, b)
+        wn += 1
+        buf = buf + chrs[b]
+        if buf.len >= 512 {
+          print(buf)
+          buf = ""
+        }
+        dp += 2
+        k += 1
+      }
+    } else {
+      var hlit = 288
+      var hdist = 32
+      let hlens = Map.new()
+      mset_zero(hlens, 320)
+      var i = 0
+      if btype == 1 {
+        while i < 144 { hlens.set(i, 8)
+          i += 1 }
+        while i < 256 { hlens.set(i, 9)
+          i += 1 }
+        while i < 280 { hlens.set(i, 7)
+          i += 1 }
+        while i < 288 { hlens.set(i, 8)
+          i += 1 }
+        while i < 320 { hlens.set(i, 5)
+          i += 1 }
+      } else {
+        while bc < 14 {
+          bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * pow2[bc]
+          dp += 2
+          bc += 8
+        }
+        hlit = (bb % 32) + 257
+        bb = idiv(bb, 32)
+        hdist = (bb % 32) + 1
+        bb = idiv(bb, 32)
+        let hclen = (bb % 16) + 4
+        bb = idiv(bb, 16)
+        bc -= 14
+        let clh = Map.new()
+        mset_zero(clh, 19)
+        i = 0
+        while i < hclen {
+          while bc < 3 {
+            bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * pow2[bc]
+            dp += 2
+            bc += 8
+          }
+          clh.set(clord[i], bb % 8)
+          bb = idiv(bb, 8)
+          bc -= 3
+          i += 1
+        }
+        let ct = build_tree(clh, 19, pow2)
+        let csym = ct[0]
+        let clen = ct[1]
+        let csz = ct[2]
+        let cm = ct[3]
+        let tot = hlit + hdist
+        var idx2 = 0
+        while idx2 < tot {
+          while bc < cm {
+            bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * pow2[bc]
+            dp += 2
+            bc += 8
+          }
+          let pk = bb % csz
+          let sym = csym.get(pk).otherwise(0)
+          let bl = clen.get(pk).otherwise(0)
+          bb = idiv(bb, pow2[bl])
+          bc -= bl
+          if sym < 16 {
+            hlens.set(idx2, sym)
+            idx2 += 1
+          } else {
+            var rep = 0
+            var rv = 0
+            if sym == 16 {
+              while bc < 2 {
+                bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * pow2[bc]
+                dp += 2
+                bc += 8
+              }
+              rep = 3 + (bb % 4)
+              bb = idiv(bb, 4)
+              bc -= 2
+              rv = hlens.get(idx2 - 1).otherwise(0)
+            } else {
+              if sym == 17 {
+                while bc < 3 {
+                  bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * pow2[bc]
+                  dp += 2
+                  bc += 8
+                }
+                rep = 3 + (bb % 8)
+                bb = idiv(bb, 8)
+                bc -= 3
+              } else {
+                while bc < 7 {
+                  bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * pow2[bc]
+                  dp += 2
+                  bc += 8
+                }
+                rep = 11 + (bb % 128)
+                bb = idiv(bb, 128)
+                bc -= 7
+              }
+            }
+            var rk = 0
+            while rk < rep {
+              hlens.set(idx2, rv)
+              idx2 += 1
+              rk += 1
+            }
+          }
+        }
+      }
+      let dl = Map.new()
+      i = 0
+      while i < hdist {
+        dl.set(i, hlens.get(hlit + i).otherwise(0))
+        i += 1
+      }
+      let lt = build_tree(hlens, hlit, pow2)
+      let dt = build_tree(dl, hdist, pow2)
+      let lsym = lt[0]
+      let llen = lt[1]
+      let lsz = lt[2]
+      let lm = lt[3]
+      let dsym_t = dt[0]
+      let dlen_t = dt[1]
+      let dsz = dt[2]
+      let dm = dt[3]
+      var done = 0
+      while done == 0 {
+        while bc < lm {
+          bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * pow2[bc]
+          dp += 2
+          bc += 8
+        }
+        let lpk = bb % lsz
+        let sym = lsym.get(lpk).otherwise(0)
+        let bl = llen.get(lpk).otherwise(0)
+        bb = idiv(bb, pow2[bl])
+        bc -= bl
+        if sym < 256 {
+          win.set(wn % 32768, sym)
+          wn += 1
+          buf = buf + chrs[sym]
+          if buf.len >= 512 {
+            print(buf)
+            buf = ""
+          }
+        } else {
+          if sym == 256 {
+            done = 1
+          } else {
+            let lidx = sym - 257
+            let eb = lex[lidx]
+            var mlen = lbase[lidx]
+            if eb > 0 {
+              while bc < eb {
+                bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * pow2[bc]
+                dp += 2
+                bc += 8
+              }
+              mlen = mlen + (bb % pow2[eb])
+              bb = idiv(bb, pow2[eb])
+              bc -= eb
+            }
+            while bc < dm {
+              bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * pow2[bc]
+              dp += 2
+              bc += 8
+            }
+            let dpk = bb % dsz
+            let dsym = dsym_t.get(dpk).otherwise(0)
+            let dbl = dlen_t.get(dpk).otherwise(0)
+            bb = idiv(bb, pow2[dbl])
+            bc -= dbl
+            let db = dex[dsym]
+            var dist = dbase[dsym]
+            if db > 0 {
+              while bc < db {
+                bb = bb + (hval(D[dp]) * 16 + hval(D[dp + 1])) * pow2[bc]
+                dp += 2
+                bc += 8
+              }
+              dist = dist + (bb % pow2[db])
+              bb = idiv(bb, pow2[db])
+              bc -= db
+            }
+            var rk = 0
+            while rk < mlen {
+              let b = win.get((wn - dist) % 32768).otherwise(0)
+              win.set(wn % 32768, b)
+              wn += 1
+              buf = buf + chrs[b]
+              if buf.len >= 512 {
+                print(buf)
+                buf = ""
+              }
+              rk += 1
+            }
+          }
+        }
+      }
+    }
+  }
+  if buf.len > 0 {
+    print(buf)
+  }
+}
+
+fn main() uses io {
+  let chrs = ["\x00","\x01","\x02","\x03","\x04","\x05","\x06","\x07","\x08","\x09","\n","\x0b","\x0c","\r","\x0e","\x0f","\x10","\x11","\x12","\x13","\x14","\x15","\x16","\x17","\x18","\x19","\x1a","\x1b","\x1c","\x1d","\x1e","\x1f"," ","!","\"","#","$","%","&","'","(",")","*","+",",","-",".","/","0","1","2","3","4","5","6","7","8","9",":",";","<","=",">","?","@","A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z","[","\\","]","^","_","`","a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z","\x7b","|","\x7d","~","\x7f"]
+  let lbase = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258]
+  let lex = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0]
+  let dbase = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577]
+  let dex = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13]
+  let clord = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15]
+  let pow2 = [1,2,4,8,16,32,64,128,256,512,1024,2048,4096,8192,16384,32768,65536,131072,262144,524288,1048576,2097152,4194304,8388608,16777216,33554432,67108864,134217728,268435456,536870912,1073741824,2147483648]
+  let d = "__INSERT_TABLE__"
+  inflate_slot(d, 116, chrs, lbase, lex, dbase, dex, clord, pow2)
+  print(d)
+  inflate_slot(d, 117, chrs, lbase, lex, dbase, dex, clord, pow2)
+}

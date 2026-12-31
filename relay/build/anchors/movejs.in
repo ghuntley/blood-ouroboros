@@ -1,0 +1,9 @@
+d='__INSERT_TABLE__'
+a=d.split('X')
+decode=^(s){b=s.match(/00........|../g).reduce(^(r,t){r+(t.length==2?t:r.substr(-2*parseInt(t.slice(6),16),2*parseInt(t.slice(2,6),16)))},'');decodeURIComponent(b.replace(/../g,^(x){'%'+x}))}
+cache={}
+state=[0,1,0]
+make=^(n,m){r=(n%2?'I':'O')+'A'+'+'.repeat(n>>1);z=n-m;u=(z<0?'-':'+').repeat(Math.abs(z)/2);if(u.length<r.length){r=u};if(n%2==0){b='OA+'+(n/2).toString(2).slice(1).replace(/./g,^(x){x=='1'?'x+':'x'});if(b.length<r.length){r=b}};return r+'PoA'}
+f=^(c){n=c.codePointAt(0);p=n%2;m=state[p];k=n*1114112+m;h=state[2]==p?'':'PSA';state[2]=p;state[p]=n;return h+(cache[k]||(cache[k]=make(n,m)))}
+v=decode(a[44])+d+decode(a[45])
+std.out.puts 'I'+Array.from(v).map(f).join('')

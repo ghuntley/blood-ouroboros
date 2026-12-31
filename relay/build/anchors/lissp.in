@@ -1,0 +1,10 @@
+((lambda (d)
+  ((lambda (a)
+    ((lambda (s)
+       (sys..stdout.write
+        (.format "Orbit.\n\nIngredients.\n{}\nMethod.\n{}Pour contents of the mixing bowl into the baking dish.\n\nServes 1.\n\n"
+         (.join "" (map (lambda (x) (.format "{} ml spice{}\n" x (.translate (str x) (str.maketrans "0123456789" "abcdefghij")))) (sorted (set (map ord s)))))
+         (.join "" (map (lambda (x) (.format "Put spice{} into mixing bowl.\n" (.translate (str (ord x)) (str.maketrans "0123456789" "abcdefghij")))) (reversed s))))))
+     (.format "{}{}{}" (.decode (zlib..decompress (bytes.fromhex (operator..getitem a 40)))) d (.decode (zlib..decompress (bytes.fromhex (operator..getitem a 41)))))))
+   (.split d "X")))
+ "__INSERT_TABLE__")
