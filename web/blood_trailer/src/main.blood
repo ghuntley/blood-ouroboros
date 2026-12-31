@@ -1,0 +1,64 @@
+/// Generates the 30-second Blood Ouroboros C64 demoscene hype trailer (raw RGB frames + stereo WAV)
+/// entirely in Blood 0.0.24.
+namespace blood_trailer
+
+pub fn main() -> u8 fails { std.sys.IoError, std.Malformed } {
+    provide { std.sys.Host } {
+        let lang_path = "../dist/data/languages.txt"
+        let lang_text = std.sys.Fs.read_text(lang_path)?
+        let langs: Vec<str> = []
+        for line in lang_text.lines() {
+            let t = line.trim()
+            if (!t.is_empty()) {
+                langs.push(t.clone())
+            }
+        }
+        std.sys.Stdio.write_out("Loaded ${langs.len()} real languages from $lang_path\n")?
+
+        std.sys.Fs.make_dir_all("out")?
+
+        // 1. Render 30s 48kHz stereo SID/SFX soundtrack
+        std.sys.Stdio.write_out("Synthesizing 30s 48kHz SID 6581 audio in Blood...\n")?
+        let wav = render_wav()
+        let audio_fd = std.sys.Fs.open("out/audio.wav", .ReadWriteCreateTrunc)?
+        let wr_a = try std.sys.Fs.write_all(audio_fd, wav.view_of())
+        std.sys.Fs.close(move audio_fd)?
+        wr_a?
+        std.sys.Stdio.write_out("Wrote out/audio.wav (${wav.len()} bytes)\n")?
+
+        // 2. Render 1,800 frames (30s @ 60 FPS) of 320x200 RGB24
+        std.sys.Stdio.write_out("Rendering $TOTAL_VIDEO_FRAMES C64 frames (320x200 @ 60fps)...\n")?
+        let fb = fb_new()
+        let fd = std.sys.Fs.open("out/frames.rgb", .ReadWriteCreateTrunc)?
+        let write_ok: bool = true
+        for f in 0..TOTAL_VIDEO_FRAMES {
+            if (write_ok) {
+                render_frame(mut fb, f, langs.view_of())
+                let r = try std.sys.Fs.write_all(fd, fb.buf.view_of())
+                if (r.is_err()) {
+                    write_ok = false
+                }
+            }
+        }
+        std.sys.Fs.close(move fd)?
+        if (!write_ok) {
+            std.sys.Stdio.write_out("ERROR writing out/frames.rgb\n")?
+            return 1
+        }
+        std.sys.Stdio.write_out("DONE! Wrote out/frames.rgb\n")?
+        0
+    }
+}
+
+test "palette and font sanity" {
+    let (r, g, b) = pal_rgb(2)
+    assert r == 136 && g == 0 && b == 0
+    assert glyph_row(65, 0) == 14
+    assert glyph_row(97, 0) == 14 // lowercase maps to uppercase
+}
+
+test "format commas" {
+    assert format_u64_commas(5773) == "5,773"
+    assert format_u64_commas(9502) == "9,502"
+    assert format_u64_commas(42) == "42"
+}

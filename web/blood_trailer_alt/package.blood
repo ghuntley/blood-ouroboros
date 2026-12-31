@@ -1,0 +1,5 @@
+Package {
+    name: "blood_trailer"
+    version: "0.2.0"
+    entry: "blood_trailer.main"
+}

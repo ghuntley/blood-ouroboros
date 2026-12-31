@@ -1,0 +1,503 @@
+/// C64 VIC-II 320x200 Pepto palette renderer, dripping blood physics,
+/// dying CPU/browser meltdown art, and 10-second 5,773-language avalanche.
+namespace blood_trailer
+
+pub const W: u64 = 320
+pub const H: u64 = 200
+pub const FB_BYTES: u64 = W * H * 3
+pub const TOTAL_VIDEO_FRAMES: u64 = 1800 // 30s @ 60 FPS
+
+/// Authentic C64 Pepto 16-color palette (R, G, B) plus deep dark-crimson blood tones.
+pub fn pal_rgb(idx: u8) -> (u8, u8, u8) {
+    match idx {
+        0 => (0, 0, 0),          // Black
+        1 => (255, 255, 255),    // White
+        2 => (136, 0, 0),        // C64 Red (blood core)
+        3 => (170, 255, 238),    // C64 Cyan (sweat & tears!)
+        4 => (204, 68, 204),     // Violet
+        5 => (0, 204, 85),       // Green (SHA-256 MATCH!)
+        6 => (0, 0, 170),        // C64 Classic Blue
+        7 => (238, 238, 119),    // Yellow
+        8 => (221, 136, 85),     // Orange
+        9 => (102, 68, 0),       // Brown
+        10 => (255, 119, 119),   // Light Red (bright blood highlight)
+        11 => (51, 51, 51),      // Dark Grey
+        12 => (119, 119, 119),   // Medium Grey
+        13 => (170, 255, 102),   // Light Green
+        14 => (0, 136, 255),     // C64 Light Blue (border/text)
+        15 => (187, 187, 187),   // Light Grey
+        16 => (72, 0, 0),        // Deep Dried Blood
+        17 => (210, 22, 34),     // Fresh Arterial Crimson
+        18 => (36, 0, 8),        // Midnight Crimson BG
+        _ => (0, 0, 0),
+    }
+}
+
+pub struct Framebuffer {
+    buf: std.bytes.Bytes,
+    drips: Vec<i64>,     // fixed-point y * 16 for 320 blood drip columns
+    speeds: Vec<i64>,    // drip speed in 1/16 px/frame
+    shake_x: i64,
+    shake_y: i64,
+    rng: u64,
+}
+
+pub fn fb_new() -> Framebuffer {
+    let drips = Vec.with_capacity(W)
+    let speeds = Vec.with_capacity(W)
+    let rng: u64 = 13379001
+    for i in 0..W {
+        rng = (rng.wrapping_mul(6364136223846793005)).wrapping_add(1442695040888963407)
+        let d = ((rng >> 40) % 24).to_i64() * 16
+        let sp = 6 + ((rng >> 48) % 26).to_i64()
+        drips.push(d)
+        speeds.push(sp)
+    }
+    let buf = std.bytes.Bytes.with_capacity(FB_BYTES)
+    for _ in 0..FB_BYTES { buf.push_byte(0) }
+    Framebuffer {
+        buf: move buf,
+        drips: move drips,
+        speeds: move speeds,
+        shake_x: 0,
+        shake_y: 0,
+        rng: rng,
+    }
+}
+
+pub fn next_rand(mut fb: Framebuffer) -> u64 {
+    fb.rng = (fb.rng.wrapping_mul(6364136223846793005)).wrapping_add(1442695040888963407)
+    fb.rng
+}
+
+pub fn set_px_rgb(mut fb: Framebuffer, x: i64, y: i64, r: u8, g: u8, b: u8) {
+    let sx = x + fb.shake_x
+    let sy = y + fb.shake_y
+    if (sx < 0 || sy < 0 || sx >= W.to_i64() || sy >= H.to_i64()) { return }
+    let off = (sy.to_u64() * W + sx.to_u64()) * 3
+    fb.buf.set(off, r)
+    fb.buf.set(off + 1, g)
+    fb.buf.set(off + 2, b)
+}
+
+pub fn set_px(mut fb: Framebuffer, x: i64, y: i64, col: u8) {
+    let (r, g, b) = pal_rgb(col)
+    set_px_rgb(mut fb, x, y, r, g, b)
+}
+
+pub fn clear_fb(mut fb: Framebuffer, col: u8) {
+    let (r, g, b) = pal_rgb(col)
+    let n = W * H
+    for i in 0..n {
+        let off = i * 3
+        fb.buf.set(off, r)
+        fb.buf.set(off + 1, g)
+        fb.buf.set(off + 2, b)
+    }
+}
+
+pub fn fill_rect(mut fb: Framebuffer, x0: i64, y0: i64, w: i64, h: i64, col: u8) {
+    let (r, g, b) = pal_rgb(col)
+    for dy in 0..h {
+        let py = y0 + dy
+        for dx in 0..w {
+            set_px_rgb(mut fb, x0 + dx, py, r, g, b)
+        }
+    }
+}
+
+pub fn draw_rect_outline(mut fb: Framebuffer, x0: i64, y0: i64, w: i64, h: i64, col: u8) {
+    fill_rect(mut fb, x0, y0, w, 1, col)
+    fill_rect(mut fb, x0, y0 + h - 1, w, 1, col)
+    fill_rect(mut fb, x0, y0, 1, h, col)
+    fill_rect(mut fb, x0 + w - 1, y0, 1, h, col)
+}
+
+pub fn draw_text(mut fb: Framebuffer, x: i64, y: i64, s: str, col: u8, scale: i64) {
+    let n = s.len()
+    let cx = x
+    for i in 0..n {
+        let ch = s.byte(i)
+        if (ch != 32) {
+            for r in 0..7 {
+                let mask = glyph_row(ch, r)
+                if (mask != 0) {
+                    for c in 0..5 {
+                        let bit = 16 >> c
+                        if ((mask & bit.to_u8()) != 0) {
+                            let px = cx + c.to_i64() * scale
+                            let py = y + r.to_i64() * scale
+                            fill_rect(mut fb, px, py, scale, scale, col)
+                        }
+                    }
+                }
+            }
+        }
+        cx += 6 * scale
+    }
+}
+
+pub fn draw_text_centered(mut fb: Framebuffer, y: i64, s: str, col: u8, scale: i64) {
+    let tw = s.len().to_i64() * 6 * scale - scale
+    let x = (W.to_i64() - tw) / 2
+    draw_text(mut fb, x, y, s, col, scale)
+}
+
+pub fn draw_text_shadow(mut fb: Framebuffer, y: i64, s: str, col: u8, shadow: u8, scale: i64) {
+    let tw = s.len().to_i64() * 6 * scale - scale
+    let x = (W.to_i64() - tw) / 2
+    draw_text(mut fb, x + scale, y + scale, s, shadow, scale)
+    draw_text(mut fb, x, y, s, col, scale)
+}
+
+pub fn draw_circle_filled(mut fb: Framebuffer, cx: i64, cy: i64, rad: i64, col: u8) {
+    let r2 = rad * rad
+    let span = rad * 2 + 1
+    for dyi in 0..span {
+        let dy = dyi - rad
+        for dxi in 0..span {
+            let dx = dxi - rad
+            if (dx * dx + dy * dy <= r2) {
+                set_px(mut fb, cx + dx, cy + dy, col)
+            }
+        }
+    }
+}
+
+pub fn draw_raster_bars(mut fb: Framebuffer, frame: u64, y_center: i64, amp: f64, thick: i64, hot: bool) {
+    let t = frame.to_f64() * 0.08
+    for i in 0..3 {
+        let phase = t + i.to_f64() * 1.15
+        let yc = y_center + (std.f64.sin(phase) * amp).to_i64()
+        let cols: (u8, u8, u8) = if (hot) { (16, 17, 1) } else { (6, 14, 3) }
+        fill_rect(mut fb, 0, yc - thick, W.to_i64(), thick * 2, cols.0)
+        fill_rect(mut fb, 0, yc - thick / 2, W.to_i64(), thick, cols.1)
+        fill_rect(mut fb, 0, yc - 1, W.to_i64(), 2, cols.2)
+    }
+}
+
+pub fn step_and_draw_blood(mut fb: Framebuffer, intensity: i64, max_len: i64) {
+    for x in 0..W {
+        let d = fb.drips[x]
+        let sp = fb.speeds[x]
+        d = d + sp * intensity / 10
+        if (d > max_len * 16) {
+            let r = next_rand(mut fb)
+            d = ((r >> 42) % 18).to_i64() * 16
+        }
+        fb.drips.items.set(x, d)
+        let len_px = d / 16
+        let xi = x.to_i64()
+        for y in 0..len_px {
+            let col: u8 = if (y + 2 >= len_px) { 10 }       // glistening bright droplet tip
+                else if (y + 7 >= len_px) { 17 }            // fresh arterial crimson
+                else if (((xi + y) % 2) == 0) { 2 }         // C64 red
+                else { 16 }                                 // deep dried blood
+            set_px(mut fb, xi, y, col)
+        }
+        // Hanging round droplet at bottom of long columns
+        if (len_px > 18 && (x % 9) == 0) {
+            set_px(mut fb, xi - 1, len_px - 2, 17)
+            set_px(mut fb, xi + 1, len_px - 2, 17)
+            set_px(mut fb, xi, len_px + 1, 10)
+        }
+    }
+}
+
+pub fn draw_ouroboros_ring(mut fb: Framebuffer, cx: i64, cy: i64, rad: f64, thickness: f64, progress: f64, frame: u64, pulse_green: bool) {
+    let steps: u64 = 180
+    let two_pi: f64 = 6.283185307179586
+    let head_ang = progress * two_pi - 1.5707963
+    let spin = frame.to_f64() * 0.04
+    for s in 0..steps {
+        let u = s.to_f64() / steps.to_f64()
+        let ang = u * two_pi - 1.5707963
+        let done = u <= progress
+        let dist_head = std.f64.cos(ang - head_ang)
+        let is_head = dist_head > 0.96
+        let col: u8 = if (is_head) { 1 }
+            else if (pulse_green) { if ((s % 2) == 0) { 5 } else { 13 } }
+            else if (done) { if (dist_head > 0.72) { 10 } else if ((s % 3) == 0) { 17 } else { 2 } }
+            else { 11 }
+        // Slight organic wobble so it feels alive
+        let rr = rad + std.f64.sin(ang * 12.0 + spin) * (if (done) { 1.4 } else { 0.4 })
+        let px = cx + (std.f64.cos(ang) * rr).to_i64()
+        let py = cy + (std.f64.sin(ang) * rr * 0.92).to_i64()
+        let tr = if (is_head) { 4 } else { thickness.to_i64() }
+        draw_circle_filled(mut fb, px, py, tr, col)
+    }
+}
+
+/// Pixel-art dying CPU chip sweating blue sweat drops, crying cyan tears, dripping blood!
+pub fn draw_dying_cpu(mut fb: Framebuffer, cx: i64, cy: i64, frame: u64, heat: f64) {
+    // Pins around the chip
+    for p in 0..5 {
+        let off: i64 = -18 + p.to_i64() * 9
+        fill_rect(mut fb, cx - 28, cy + off - 1, 8, 3, 15)
+        fill_rect(mut fb, cx + 20, cy + off - 1, 8, 3, 15)
+        fill_rect(mut fb, cx + off - 1, cy - 28, 3, 8, 15)
+        fill_rect(mut fb, cx + off - 1, cy + 20, 3, 8, 15)
+    }
+    // Chip body (gets redder as heat -> 1.0)
+    let body_col: u8 = if (heat > 0.75 && ((frame / 4) % 2) == 0) { 2 } else { 11 }
+    fill_rect(mut fb, cx - 20, cy - 20, 40, 40, body_col)
+    draw_rect_outline(mut fb, cx - 20, cy - 20, 40, 40, if (heat > 0.6) { 10 } else { 15 })
+    draw_rect_outline(mut fb, cx - 18, cy - 18, 36, 36, if (heat > 0.5) { 17 } else { 12 })
+
+    // Panicked X-eyes / wide crying eyes
+    if (heat > 0.8) {
+        // Flashing X X eyes
+        for di in 0..7 {
+            let d = di.to_i64() - 3
+            set_px(mut fb, cx - 9 + d, cy - 6 + d, 1)
+            set_px(mut fb, cx - 9 + d, cy - 6 - d, 1)
+            set_px(mut fb, cx + 9 + d, cy - 6 + d, 1)
+            set_px(mut fb, cx + 9 + d, cy - 6 - d, 1)
+        }
+    } else {
+        fill_rect(mut fb, cx - 12, cy - 9, 6, 6, 1)
+        fill_rect(mut fb, cx + 6, cy - 9, 6, 6, 1)
+        fill_rect(mut fb, cx - 10, cy - 7, 2, 2, 0)
+        fill_rect(mut fb, cx + 8, cy - 7, 2, 2, 0)
+    }
+    // Screaming open mouth
+    fill_rect(mut fb, cx - 7, cy + 4, 14, 7, 0)
+    draw_rect_outline(mut fb, cx - 7, cy + 4, 14, 7, 1)
+
+    // Cyan TEARS pouring from both eyes
+    for tyu in 0..18 {
+        let ty = tyu.to_i64()
+        let wave = ((frame.to_i64() + ty) % 5)
+        let col: u8 = if (wave == 0) { 1 } else { 3 }
+        set_px(mut fb, cx - 9, cy - 2 + ty, col)
+        set_px(mut fb, cx - 10, cy - 1 + ty, 14)
+        set_px(mut fb, cx + 9, cy - 2 + ty, col)
+        set_px(mut fb, cx + 10, cy - 1 + ty, 14)
+    }
+    // Flying BLUE SWEAT drops from forehead
+    for ku in 0..4 {
+        let k = ku.to_i64()
+        let age = ((frame.to_i64() * 3 + k * 11) % 28)
+        let sx_dir: i64 = if ((ku % 2) == 0) { -1 } else { 1 }
+        let dx = sx_dir * (18 + age / 2)
+        let dy = -16 - (age * 3) / 4 + (age * age) / 36
+        draw_circle_filled(mut fb, cx + dx, cy + dy, 2, 3)
+        set_px(mut fb, cx + dx, cy + dy - 1, 1)
+    }
+    // Crimson BLOOD oozing from the bottom pins
+    for bu in 0..5 {
+        let b = bu.to_i64()
+        let blen = 8 + ((frame.to_i64() * 2 + b * 9) % 22)
+        let bx = cx - 16 + b * 8
+        for byu in 0..blen.to_u64() {
+            let by = byu.to_i64()
+            set_px(mut fb, bx, cy + 20 + by, if (by + 2 >= blen) { 10 } else { 17 })
+        }
+    }
+    // Tiny label
+    draw_text(mut fb, cx - 11, cy - 17, "CPU", 7, 1)
+}
+
+pub fn format_u64_commas(n: u64) -> str {
+    let raw = ""
+    raw.push_u64(n)
+    let len = raw.len()
+    let out = ""
+    for i in 0..len {
+        if (i > 0 && ((len - i) % 3) == 0) { out.push(",") }
+        out.push(raw[i..i + 1])
+    }
+    out
+}
+
+pub fn render_frame(mut fb: Framebuffer, frame: u64, langs: [str]) {
+    fb.shake_x = 0
+    fb.shake_y = 0
+    let total = langs.len()
+    let total_s = format_u64_commas(total)
+    let lps_10s = (total + 5) / 10
+
+    // --- SCENE 1 (0:00–0:03, frames 0..179): CLASSIC C64 BOOT ---
+    if (frame < 180) {
+        clear_fb(mut fb, 14) // Classic C64 light-blue border
+        fill_rect(mut fb, 16, 16, 288, 168, 6) // C64 deep blue screen
+        draw_text_centered(mut fb, 28, "*** COMMODORE 64 BASIC V2 ***", 14, 1)
+        draw_text_centered(mut fb, 42, "64K RAM SYSTEM  38911 BASIC BYTES", 14, 1)
+        draw_text(mut fb, 26, 62, "READY.", 14, 1)
+
+        let cmd = "LOAD \"OUROBOROS\",8,1"
+        let typed = if (frame < 24) { 0 } else if (frame > 104) { cmd.len() } else { ((frame - 24) * cmd.len()) / 80 }
+        let show = cmd[0..typed]
+        draw_text(mut fb, 26, 76, show, 1, 1)
+        if (frame < 108 && ((frame / 10) % 2) == 0) {
+            fill_rect(mut fb, 26 + typed.to_i64() * 6, 76, 6, 8, 14)
+        }
+        if (frame >= 110) {
+            draw_text(mut fb, 26, 94, "SEARCHING FOR OUROBOROS", 14, 1)
+        }
+        if (frame >= 132) {
+            draw_text(mut fb, 26, 108, "FOUND BLOOD-QUINE ($total_s LANGS)", 10, 1)
+        }
+        if (frame >= 152) {
+            draw_text(mut fb, 26, 122, "LOADING...", 1, 1)
+            draw_text(mut fb, 26, 140, "1 BLOOD -> $total_s LANGS -> 1 BLOOD", 7, 1)
+            draw_text_centered(mut fb, 160, "PRESS PLAY ON PAIN", 10, 1)
+        }
+        return
+    }
+
+    // --- SCENE 2 (0:03–0:08, frames 180..479): IGNITION & DRIPPING BLOOD ---
+    if (frame < 480) {
+        let local = frame - 180
+        let u = local.to_f64() / 300.0
+        clear_fb(mut fb, 18)
+        draw_raster_bars(mut fb, frame, 104, 52.0, 7, true)
+        draw_ouroboros_ring(mut fb, 160, 108, 62.0, 3.0, u * 0.25, frame, false)
+        step_and_draw_blood(mut fb, 12, 85)
+
+        let count_now = 4 + (u * u * 1020.0).to_i64().to_u64()
+        draw_text_shadow(mut fb, 14, "BLOOD OUROBOROS", 1, 2, 2)
+        let cnt_str = "${format_u64_commas(count_now)} LANGS"
+        draw_text_shadow(mut fb, 98, cnt_str, 7, 2, 2)
+        if (count_now > 128) {
+            let flash: u8 = if (((frame / 5) % 2) == 0) { 10 } else { 1 }
+            draw_text_centered(mut fb, 122, "MAME 128 RECORD SHATTERED!", flash, 1)
+        }
+        draw_text_centered(mut fb, 178, "OFFLINE WASMER 7.6.0 ONLY", 15, 1)
+        return
+    }
+
+    // --- SCENE 3 (0:08–0:18, frames 480..1079): 10-SECOND HYPER-SPEED LANGUAGE AVALANCHE + DYING CPU! ---
+    if (frame < 1080) {
+        let local = frame - 480 // 0..599 (EXACTLY 10.0 seconds!)
+        let u = local.to_f64() / 599.0
+        // Screen shake escalates as CPU dies!
+        let mag = (1.0 + u * 4.0).to_i64()
+        let rx = next_rand(mut fb)
+        let ry = next_rand(mut fb)
+        fb.shake_x = (rx % (mag.to_u64() * 2 + 1)).to_i64() - mag
+        fb.shake_y = (ry % (mag.to_u64() * 2 + 1)).to_i64() - mag
+
+        clear_fb(mut fb, 0)
+        // Red alert pulsing border bars
+        let border_col: u8 = if (u > 0.7 && ((frame / 3) % 2) == 0) { 17 } else { 16 }
+        fill_rect(mut fb, 0, 0, W.to_i64(), 6, border_col)
+        fill_rect(mut fb, 0, 194, W.to_i64(), 6, border_col)
+
+        // Light top blood drips racing down behind header & panel
+        step_and_draw_blood(mut fb, 18, 42)
+
+        // Compute exact index window so ALL 5,773 real languages flash past in exactly 600 frames!
+        let base_idx = ((local * total) / 600)
+        let shown_count = if (local >= 595) { total } else { ((local + 1) * total) / 600 }
+        // 3 columns x 12 visible rows = dense warp-speed wall (cycles every single one!)
+        let row_count: u64 = 12
+        let col_w: i64 = 104
+        for r in 0..row_count {
+            for c in 0..3 {
+                let slot = r * 3 + c
+                let idx = (base_idx + slot) % total
+                let name = langs[idx]
+                let trunc = if (name.len() > 16) { name[0..16] } else { name }
+                let tint: u8 = match ((idx + frame) % 5) {
+                    0 => 1,
+                    1 => 10,
+                    2 => 7,
+                    3 => 3,
+                    _ => 15,
+                }
+                let tx = 4 + c.to_i64() * col_w
+                let ty = 38 + r.to_i64() * 11
+                draw_text(mut fb, tx, ty, trunc, tint, 1)
+            }
+        }
+
+        // Translucent dark center panel behind the dying CPU + giant counter
+        fill_rect(mut fb, 86, 46, 148, 122, 18)
+        draw_rect_outline(mut fb, 86, 46, 148, 122, if (((frame / 4) % 2) == 0) { 17 } else { 10 })
+
+        // Dying pixel-art CPU with blood, sweat & tears!
+        draw_dying_cpu(mut fb, 160, 96, frame, u)
+
+        // Giant pulsing language counter at top (razor-sharp on top of blood drips!)
+        fill_rect(mut fb, 0, 6, W.to_i64(), 28, 18)
+        fill_rect(mut fb, 0, 33, W.to_i64(), 1, 17)
+        let cnt_txt = "${format_u64_commas(shown_count)} / $total_s LANGS"
+        draw_text_shadow(mut fb, 13, cnt_txt, if (((frame / 4) % 2) == 0) { 1 } else { 7 }, 2, 2)
+
+        // CPU telemetry bars (blood, sweat, tears!)
+        let temp_c = 68 + (u * 38.0).to_i64()
+        let ram_pct = 42 + (u * 57.0).to_i64()
+        let rpm = 1800 + (u * 8199.0).to_i64()
+        draw_text_centered(mut fb, 134, "TEMP ${temp_c}C  RAM ${ram_pct}%", 10, 1)
+        draw_text_centered(mut fb, 146, "FAN ${rpm} RPM  $lps_10s L/S", 3, 1)
+        draw_text_centered(mut fb, 158, "MAME 128 SHATTERED!", 13, 1)
+
+        // Flashing "AW, SNAP!" popup in final 5 seconds of meltdown
+        if (local > 240 && ((frame / 8) % 2) == 0) {
+            fill_rect(mut fb, 28, 174, 264, 16, 2)
+            draw_rect_outline(mut fb, 28, 174, 264, 16, 1)
+            draw_text_centered(mut fb, 179, "AW, SNAP! BROWSER SWEATING BLOOD!", 1, 1)
+        } else {
+            draw_text_centered(mut fb, 179, "ALL $total_s REAL LANGUAGES IN 10s", 7, 1)
+        }
+        return
+    }
+
+    // --- SCENE 4 (0:18–0:24, frames 1080..1439): BYTE-EXACT CLOSURE (THE DROP) ---
+    if (frame < 1440) {
+        let local = frame - 1080
+        // Dramatic initial VIC-II white/red flash
+        if (local < 6) {
+            clear_fb(mut fb, 1)
+            return
+        }
+        if (local < 12) {
+            clear_fb(mut fb, 17)
+            return
+        }
+        clear_fb(mut fb, 18)
+        step_and_draw_blood(mut fb, 14, 110)
+        draw_ouroboros_ring(mut fb, 160, 102, 66.0, 4.0, 1.0, frame, true)
+
+        fill_rect(mut fb, 36, 62, 248, 82, 0)
+        draw_rect_outline(mut fb, 36, 62, 248, 82, 5)
+        draw_text_shadow(mut fb, 72, "SHA-256 MATCH", 5, 0, 2)
+        draw_text_centered(mut fb, 96, "100% BYTE-EXACT CLOSURE", 13, 1)
+        draw_text_centered(mut fb, 112, "$total_s VERIFIED LANGUAGES", 1, 1)
+        draw_text_centered(mut fb, 126, "2 OFFLINE LAPS  |  WASMER ONLY", 3, 1)
+
+        draw_text_centered(mut fb, 176, "BLOOD -> ... -> BRAINFUCK -> BLOOD", 7, 1)
+        return
+    }
+
+    // --- SCENE 5 (0:24–0:30, frames 1440..1799): WORLD RECORD & HAPPY NEW YEAR 2027! ---
+    clear_fb(mut fb, 18)
+    draw_raster_bars(mut fb, frame, 100, 74.0, 5, true)
+    step_and_draw_blood(mut fb, 10, 95)
+    draw_ouroboros_ring(mut fb, 160, 100, 82.0, 2.5, 1.0, frame, false)
+
+    // Sparkling New Year fireworks pixels!
+    for s in 0..24 {
+        let sx = ((s * 53 + frame * 3) % 300).to_i64() + 10
+        let sy = ((s * 37 + frame * 2) % 160).to_i64() + 20
+        let sc: u8 = match ((s + frame) % 4) { 0 => 1, 1 => 7, 2 => 3, _ => 10 }
+        set_px(mut fb, sx, sy, sc)
+        if (((s + frame) % 6) == 0) {
+            set_px(mut fb, sx + 1, sy, sc)
+            set_px(mut fb, sx - 1, sy, sc)
+            set_px(mut fb, sx, sy + 1, sc)
+            set_px(mut fb, sx, sy - 1, sc)
+        }
+    }
+
+    fill_rect(mut fb, 28, 40, 264, 126, 0)
+    draw_rect_outline(mut fb, 28, 40, 264, 126, 17)
+    draw_text_shadow(mut fb, 48, "BLOOD OUROBOROS", 1, 2, 2)
+    draw_text_shadow(mut fb, 72, "WORLD RECORD QUINE", 7, 2, 2)
+    draw_text_centered(mut fb, 102, "$total_s VERIFIED LANGUAGES!", 10, 1)
+    let ny_col: u8 = if (((frame / 10) % 2) == 0) { 13 } else { 3 }
+    draw_text_shadow(mut fb, 120, "HAPPY NEW YEAR 2027!", ny_col, 0, 2)
+    draw_text_centered(mut fb, 148, "GENERATED IN 100% BLOOD 0.0.24", 15, 1)
+    draw_text_centered(mut fb, 176, "RUN IT IN YOUR BROWSER (IF IT LIVES)", 1, 1)
+}

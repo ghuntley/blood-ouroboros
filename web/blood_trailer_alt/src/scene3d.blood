@@ -1,0 +1,797 @@
+/// Pure Blood 0.0.24 3D Parallax & Shader Warez Cracktro Engine (320x200 @ 60 FPS)
+/// Inspired by Razor 1911, Fairlight, and Future Crew's "Second Reality".
+/// Effects:
+///  1. Precomputed 3D polar warp tunnel (blood/crimson plasma walls + depth fog)
+///  2. 3-layer 3D parallax starfield
+///  3. "Second Reality" 3D perspective scrolling floor grid + copper horizon splits
+///  4. Real 3D rotating Ouroboros torus ring (perspective projection + specular shading)
+///  5. Orbiting 3D chrome/crimson vector balls
+///  6. Real 3D rotating wireframe/solid melting CPU cube (blood, sweat & tears!)
+///  7. 2D interference plasma shader shockwave
+///  8. 320-column dripping blood curtain + warez NFO card + sine-wave greetz scroller
+namespace blood_trailer
+
+pub const W: u64 = 320
+pub const H: u64 = 200
+pub const PIXELS: u64 = W * H
+pub const FB_BYTES: u64 = PIXELS * 3
+pub const TOTAL_VIDEO_FRAMES: u64 = 1800
+
+pub fn format_u64_commas(n: u64) -> str {
+    let raw = ""
+    raw.push_u64(n)
+    let len = raw.len()
+    let out = ""
+    for i in 0..len {
+        if (i > 0 && ((len - i) % 3) == 0) { out.push(",") }
+        out.push(raw[i..i + 1])
+    }
+    out
+}
+
+pub struct Demo3D {
+    buf: std.bytes.Bytes,
+    tun_ang: Vec<i64>,     // 0..255 angle around tunnel
+    tun_dep: Vec<i64>,     // inverse-radius depth
+    tun_fog: Vec<i64>,     // 0..255 brightness factor (center is dark!)
+    sin_tab: Vec<f64>,     // 512-entry fast sine table
+    star_x: Vec<f64>,
+    star_y: Vec<f64>,
+    star_z: Vec<f64>,
+    drips: Vec<i64>,
+    speeds: Vec<i64>,
+    shake_x: i64,
+    shake_y: i64,
+    rng: u64,
+}
+
+priv fn approx_atan2(y: f64, x: f64) -> f64 {
+    // Fast accurate atan2 using polynomial approximation on octants
+    let ax = if (x < 0.0) { -x } else { x }
+    let ay = if (y < 0.0) { -y } else { y }
+    let mx = if (ax > ay) { ax } else { ay }
+    let mn = if (ax < ay) { ax } else { ay }
+    let a = if (mx < 0.0001) { 0.0 } else { mn / mx }
+    let s = a * a
+    let r = ((-0.0464964749 * s + 0.15931422) * s - 0.327622764) * s * a + a
+    if (ay > ax) { r = 1.5707963267 - r }
+    if (x < 0.0) { r = 3.1415926535 - r }
+    if (y < 0.0) { r = -r }
+    r
+}
+
+pub fn demo3d_new() -> Demo3D {
+    let buf = std.bytes.Bytes.with_capacity(FB_BYTES)
+    for _ in 0..FB_BYTES { buf.push_byte(0) }
+
+    // Precompute 512-entry fast sine table
+    let sin_tab: Vec<f64> = Vec.with_capacity(512)
+    let two_pi: f64 = 6.283185307179586
+    for i in 0..512 {
+        sin_tab.push(std.f64.sin(i.to_f64() * two_pi / 512.0))
+    }
+
+    // Precompute polar warp tunnel LUTs
+    let tun_ang: Vec<i64> = Vec.with_capacity(PIXELS)
+    let tun_dep: Vec<i64> = Vec.with_capacity(PIXELS)
+    let tun_fog: Vec<i64> = Vec.with_capacity(PIXELS)
+    for y in 0..H {
+        let dy = y.to_f64() - 100.0
+        for x in 0..W {
+            let dx = x.to_f64() - 160.0
+            let dist = std.f64.sqrt(dx * dx + dy * dy * 1.25)
+            let ang = approx_atan2(dy, dx)
+            let au = ((ang / two_pi + 0.5) * 256.0).to_i64() & 255
+            let dep = if (dist < 2.0) { 255 } else { (1900.0 / dist).to_i64() }
+            let fog = if (dist > 110.0) { 255 } else { (dist * 255.0 / 110.0).to_i64() }
+            tun_ang.push(au)
+            tun_dep.push(dep)
+            tun_fog.push(fog)
+        }
+    }
+
+    // 140 3D parallax stars
+    let rng: u64 = 19112027
+    let star_x: Vec<f64> = Vec.with_capacity(140)
+    let star_y: Vec<f64> = Vec.with_capacity(140)
+    let star_z: Vec<f64> = Vec.with_capacity(140)
+    for _ in 0..140 {
+        rng = rng.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407)
+        let sx = ((rng >> 40) % 240).to_f64() - 120.0
+        rng = rng.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407)
+        let sy = ((rng >> 40) % 160).to_f64() - 80.0
+        rng = rng.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407)
+        let sz = 10.0 + ((rng >> 40) % 110).to_f64()
+        star_x.push(sx)
+        star_y.push(sy)
+        star_z.push(sz)
+    }
+
+    let drips: Vec<i64> = Vec.with_capacity(W)
+    let speeds: Vec<i64> = Vec.with_capacity(W)
+    for _ in 0..W {
+        rng = rng.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407)
+        drips.push(((rng >> 42) % 22).to_i64() * 16)
+        speeds.push(6 + ((rng >> 48) % 28).to_i64())
+    }
+
+    Demo3D {
+        buf: move buf,
+        tun_ang: move tun_ang,
+        tun_dep: move tun_dep,
+        tun_fog: move tun_fog,
+        sin_tab: move sin_tab,
+        star_x: move star_x,
+        star_y: move star_y,
+        star_z: move star_z,
+        drips: move drips,
+        speeds: move speeds,
+        shake_x: 0,
+        shake_y: 0,
+        rng: rng,
+    }
+}
+
+priv fn fast_sin(eng: Demo3D, idx: i64) -> f64 {
+    eng.sin_tab[(idx & 511).to_u64()]
+}
+
+priv fn fast_cos(eng: Demo3D, idx: i64) -> f64 {
+    eng.sin_tab[((idx + 128) & 511).to_u64()]
+}
+
+priv fn next_rand(mut eng: Demo3D) -> u64 {
+    eng.rng = eng.rng.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407)
+    eng.rng
+}
+
+priv fn clamp_u8(v: i64) -> u8 {
+    if (v < 0) { 0 } else if (v > 255) { 255 } else { v.to_u8() }
+}
+
+priv fn set_px_rgb(mut eng: Demo3D, x: i64, y: i64, r: u8, g: u8, b: u8) {
+    let sx = x + eng.shake_x
+    let sy = y + eng.shake_y
+    if (sx < 0 || sy < 0 || sx >= 320 || sy >= 200) { return }
+    let off = (sy.to_u64() * W + sx.to_u64()) * 3
+    eng.buf.set(off, r)
+    eng.buf.set(off + 1, g)
+    eng.buf.set(off + 2, b)
+}
+
+priv fn clear_rgb(mut eng: Demo3D, r: u8, g: u8, b: u8) {
+    for i in 0..PIXELS {
+        let o = i * 3
+        eng.buf.set(o, r)
+        eng.buf.set(o + 1, g)
+        eng.buf.set(o + 2, b)
+    }
+}
+
+priv fn fill_rect(mut eng: Demo3D, x0: i64, y0: i64, w: i64, h: i64, r: u8, g: u8, b: u8) {
+    for dy in 0..h.to_u64() {
+        let py = y0 + dy.to_i64()
+        for dx in 0..w.to_u64() {
+            set_px_rgb(mut eng, x0 + dx.to_i64(), py, r, g, b)
+        }
+    }
+}
+
+priv fn draw_outline(mut eng: Demo3D, x0: i64, y0: i64, w: i64, h: i64, r: u8, g: u8, b: u8) {
+    fill_rect(mut eng, x0, y0, w, 1, r, g, b)
+    fill_rect(mut eng, x0, y0 + h - 1, w, 1, r, g, b)
+    fill_rect(mut eng, x0, y0, 1, h, r, g, b)
+    fill_rect(mut eng, x0 + w - 1, y0, 1, h, r, g, b)
+}
+
+priv fn draw_line(mut eng: Demo3D, x0: i64, y0: i64, x1: i64, y1: i64, r: u8, g: u8, b: u8) {
+    let dx = x1 - x0
+    let dy = y1 - y0
+    let adx = if (dx < 0) { -dx } else { dx }
+    let ady = if (dy < 0) { -dy } else { dy }
+    let steps = if (adx > ady) { adx } else { ady }
+    if (steps == 0) {
+        set_px_rgb(mut eng, x0, y0, r, g, b)
+        return
+    }
+    for i in 0..=steps.to_u64() {
+        let ii = i.to_i64()
+        let px = x0 + (dx * ii) / steps
+        let py = y0 + (dy * ii) / steps
+        set_px_rgb(mut eng, px, py, r, g, b)
+    }
+}
+
+priv fn draw_disc(mut eng: Demo3D, cx: i64, cy: i64, rad: i64, r: u8, g: u8, b: u8) {
+    let r2 = rad * rad
+    let span = (rad * 2 + 1).to_u64()
+    for dyi in 0..span {
+        let dy = dyi.to_i64() - rad
+        for dxi in 0..span {
+            let dx = dxi.to_i64() - rad
+            if (dx * dx + dy * dy <= r2) {
+                set_px_rgb(mut eng, cx + dx, cy + dy, r, g, b)
+            }
+        }
+    }
+}
+
+/// Shiny shaded 3D chrome-crimson vector ball (classic Amiga/C64 demoscene bob!)
+priv fn draw_vector_ball(mut eng: Demo3D, cx: i64, cy: i64, rad: i64, green_mode: bool) {
+    let r2 = rad * rad
+    let span = (rad * 2 + 1).to_u64()
+    for dyi in 0..span {
+        let dy = dyi.to_i64() - rad
+        for dxi in 0..span {
+            let dx = dxi.to_i64() - rad
+            let d2 = dx * dx + dy * dy
+            if (d2 <= r2) {
+                // Specular highlight offset toward top-left
+                let lx = dx + rad / 3
+                let ly = dy + rad / 3
+                let spec = 255 - ((lx * lx + ly * ly) * 240) / (r2 + 1)
+                let s = if (spec < 30) { 30 } else { spec }
+                if (green_mode) {
+                    set_px_rgb(mut eng, cx + dx, cy + dy, clamp_u8(s / 3), clamp_u8(s), clamp_u8(s / 2))
+                } else {
+                    let hi = if (s > 215) { s - 160 } else { 0 }
+                    set_px_rgb(mut eng, cx + dx, cy + dy, clamp_u8(s), clamp_u8(hi + 16), clamp_u8(hi + 26))
+                }
+            }
+        }
+    }
+}
+
+priv fn draw_text(mut eng: Demo3D, x: i64, y: i64, s: str, r: u8, g: u8, b: u8, scale: i64) {
+    let n = s.len()
+    let cx = x
+    for i in 0..n {
+        let ch = s.byte(i)
+        if (ch != 32) {
+            for row in 0..7 {
+                let mask = glyph_row(ch, row)
+                if (mask != 0) {
+                    for col in 0..5 {
+                        if ((mask & (16 >> col).to_u8()) != 0) {
+                            fill_rect(mut eng, cx + col.to_i64() * scale, y + row.to_i64() * scale, scale, scale, r, g, b)
+                        }
+                    }
+                }
+            }
+        }
+        cx += 6 * scale
+    }
+}
+
+priv fn draw_text_center(mut eng: Demo3D, y: i64, s: str, r: u8, g: u8, b: u8, scale: i64) {
+    let tw = s.len().to_i64() * 6 * scale - scale
+    draw_text(mut eng, (320 - tw) / 2, y, s, r, g, b, scale)
+}
+
+priv fn draw_text_shadow(mut eng: Demo3D, y: i64, s: str, r: u8, g: u8, b: u8, scale: i64) {
+    let tw = s.len().to_i64() * 6 * scale - scale
+    let x = (320 - tw) / 2
+    draw_text(mut eng, x + scale, y + scale, s, 45, 0, 12, scale)
+    draw_text(mut eng, x, y, s, r, g, b, scale)
+}
+
+/// Classic warez cracktro sine-wave greetz scroller at bottom
+priv fn draw_sine_scroller(mut eng: Demo3D, frame: u64, msg: str) {
+    fill_rect(mut eng, 0, 180, 320, 20, 8, 0, 18)
+    fill_rect(mut eng, 0, 180, 320, 1, 255, 70, 90)
+    let len = msg.len()
+    if (len == 0) { return }
+    let scroll_px = frame * 2
+    let start_ch = (scroll_px / 6) % len
+    let frac = (scroll_px % 6).to_i64()
+    for k in 0..56 {
+        let idx = (start_ch + k) % len
+        let ch = msg.byte(idx)
+        let sx = k.to_i64() * 6 - frac
+        let sy = 187 + (fast_sin(eng, frame.to_i64() * 6 + sx) * 3.2).to_i64()
+        let tint_idx = (k + frame / 4) % 4
+        let (r, g, b): (u8, u8, u8) = match tint_idx {
+            0 => (255, 255, 255),
+            1 => (170, 255, 238),
+            2 => (255, 119, 119),
+            _ => (238, 238, 119),
+        }
+        if (ch != 32) {
+            for row in 0..7 {
+                let mask = glyph_row(ch, row)
+                if (mask != 0) {
+                    for col in 0..5 {
+                        if ((mask & (16 >> col).to_u8()) != 0) {
+                            set_px_rgb(mut eng, sx + col.to_i64(), sy + row.to_i64(), r, g, b)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// 1. Precomputed 3D polar blood warp tunnel!
+priv fn draw_blood_tunnel(mut eng: Demo3D, frame: u64, speed: i64, green_tint: bool) {
+    let fi = frame.to_i64()
+    let z_shift = fi * speed
+    let a_shift = fi * 2
+    for i in 0..PIXELS {
+        let u = (eng.tun_ang[i] + a_shift) & 255
+        let v = (eng.tun_dep[i] + z_shift) & 255
+        let fog = eng.tun_fog[i]
+        // Organic ribbed plasma checker inside the tunnel walls
+        let ring: i64 = if (((v >> 4) & 1) == 0) { 1 } else { 0 }
+        let spoke: i64 = if (((u >> 4) & 1) == 0) { 1 } else { 0 }
+        let w = (ring ^ spoke)
+        let vein = ((u + v) & 31)
+        let base_lum = if (w == 1) { 170 + (vein * 2) } else { 52 + vein }
+        let lum = (base_lum * fog) / 255
+        let o = i * 3
+        if (green_tint) {
+            eng.buf.set(o, clamp_u8(lum / 6))
+            eng.buf.set(o + 1, clamp_u8(lum))
+            eng.buf.set(o + 2, clamp_u8(lum / 3))
+        } else {
+            eng.buf.set(o, clamp_u8(lum))
+            eng.buf.set(o + 1, clamp_u8(lum / 8))
+            eng.buf.set(o + 2, clamp_u8(lum / 4))
+        }
+    }
+}
+
+/// 2. Full-screen 2D interference plasma shader!
+priv fn draw_plasma(mut eng: Demo3D, frame: u64, emerald: bool) {
+    let fi = frame.to_i64()
+    for y in 0..H {
+        let yi = y.to_i64()
+        let vy = fast_sin(eng, yi * 3 + fi * 4)
+        for x in 0..W {
+            let xi = x.to_i64()
+            let vx = fast_sin(eng, xi * 2 + fi * 3)
+            let vd = fast_sin(eng, (xi + yi) * 2 - fi * 5)
+            let val = ((vx + vy + vd + 3.0) * 42.0).to_i64()
+            let o = (y * W + x) * 3
+            if (emerald) {
+                eng.buf.set(o, clamp_u8(val / 5))
+                eng.buf.set(o + 1, clamp_u8(val))
+                eng.buf.set(o + 2, clamp_u8((val * 2) / 3))
+            } else {
+                eng.buf.set(o, clamp_u8(val))
+                eng.buf.set(o + 1, clamp_u8(val / 6))
+                eng.buf.set(o + 2, clamp_u8(val / 3 + 20))
+            }
+        }
+    }
+}
+
+/// 3. "Second Reality" 3D perspective scrolling floor grid + copper horizon splits!
+priv fn draw_3d_horizon(mut eng: Demo3D, frame: u64, horizon_y: i64, green_mode: bool) {
+    let fi = frame.to_i64()
+    // Dark sky gradient + copper raster horizon glow
+    for y in 0..horizon_y.to_u64() {
+        let yi = y.to_i64()
+        let glow = (yi * yi * 140) / (horizon_y * horizon_y + 1)
+        let r: u8 = if (green_mode) { clamp_u8(glow / 5) } else { clamp_u8(glow + 12) }
+        let g: u8 = if (green_mode) { clamp_u8(glow + 8) } else { clamp_u8(glow / 7) }
+        let b: u8 = if (green_mode) { clamp_u8(glow / 3 + 12) } else { clamp_u8(glow / 3 + 18) }
+        let row_o = y * W * 3
+        for x in 0..W {
+            let o = row_o + x * 3
+            eng.buf.set(o, r)
+            eng.buf.set(o + 1, g)
+            eng.buf.set(o + 2, b)
+        }
+    }
+    // Bright copper raster bar at horizon
+    fill_rect(mut eng, 0, horizon_y - 2, 320, 4, 255, 110, 120)
+    fill_rect(mut eng, 0, horizon_y - 1, 320, 2, 255, 255, 255)
+
+    // Scrolling 3D perspective floor grid
+    let z_scroll = fi.to_f64() * 0.25
+    for y in (horizon_y + 1).to_u64()..H {
+        let dy = (y.to_i64() - horizon_y).to_f64()
+        let z = 140.0 / (dy + 1.5)
+        let tz = (z + z_scroll).to_i64()
+        let fog = if (dy > 80.0) { 255 } else { (dy * 255.0 / 80.0).to_i64() }
+        let z_line = ((tz & 1) == 0)
+        for x in 0..W {
+            let sx = (x.to_f64() - 160.0) * z / 28.0
+            let tx = (sx + 1000.0).to_i64()
+            let checker = ((tx + tz) & 1) == 0
+            let is_grid = z_line && (((tx * 4) & 3) == 0)
+            let lum = if (is_grid) { (230 * fog) / 255 } else if (checker) { (75 * fog) / 255 } else { (22 * fog) / 255 }
+            let o = (y * W + x) * 3
+            if (green_mode) {
+                eng.buf.set(o, clamp_u8(lum / 4))
+                eng.buf.set(o + 1, clamp_u8(lum))
+                eng.buf.set(o + 2, clamp_u8(lum / 2))
+            } else {
+                eng.buf.set(o, clamp_u8(lum))
+                eng.buf.set(o + 1, clamp_u8(lum / 7))
+                eng.buf.set(o + 2, clamp_u8(lum / 3))
+            }
+        }
+    }
+}
+
+/// 4. 3-layer 3D parallax starfield zooming toward the viewer
+priv fn step_and_draw_stars(mut eng: Demo3D, speed: f64, max_y: i64) {
+    let n = eng.star_z.len()
+    for i in 0..n {
+        let z = eng.star_z[i] - speed
+        if (z < 4.0) {
+            z = 118.0
+            let r1 = next_rand(mut eng)
+            let r2 = next_rand(mut eng)
+            eng.star_x.items.set(i, ((r1 >> 40) % 240).to_f64() - 120.0)
+            eng.star_y.items.set(i, ((r2 >> 40) % 160).to_f64() - 80.0)
+        }
+        eng.star_z.items.set(i, z)
+        let sx = 160 + (eng.star_x[i] * 110.0 / z).to_i64()
+        let sy = 96 + (eng.star_y[i] * 90.0 / z).to_i64()
+        if (sy >= 0 && sy < max_y) {
+            let bright = clamp_u8((255.0 - z * 1.9).to_i64())
+            if (z < 36.0) {
+                fill_rect(mut eng, sx, sy, 2, 2, bright, bright, 255)
+            } else if (z < 72.0) {
+                set_px_rgb(mut eng, sx, sy, bright, bright / 2, bright)
+            } else {
+                set_px_rgb(mut eng, sx, sy, bright, bright, bright)
+            }
+        }
+    }
+}
+
+/// 5. 320-column dripping blood viscosity curtain
+priv fn step_and_draw_blood(mut eng: Demo3D, intensity: i64, max_len: i64) {
+    for x in 0..W {
+        let d = eng.drips[x] + (eng.speeds[x] * intensity) / 10
+        if (d > max_len * 16) {
+            let r = next_rand(mut eng)
+            d = ((r >> 42) % 18).to_i64() * 16
+        }
+        eng.drips.items.set(x, d)
+        let lp = d / 16
+        let xi = x.to_i64()
+        for yu in 0..lp.to_u64() {
+            let y = yu.to_i64()
+            if (y + 2 >= lp) {
+                set_px_rgb(mut eng, xi, y, 255, 130, 140)
+            } else if (y + 7 >= lp) {
+                set_px_rgb(mut eng, xi, y, 215, 22, 36)
+            } else if (((xi + y) & 1) == 0) {
+                set_px_rgb(mut eng, xi, y, 136, 0, 10)
+            } else {
+                set_px_rgb(mut eng, xi, y, 72, 0, 6)
+            }
+        }
+    }
+}
+
+/// 6. Real 3D rotating Ouroboros torus ring (perspective projection + vector shading!)
+priv fn draw_3d_torus(mut eng: Demo3D, cx: i64, cy: i64, frame: u64, progress: f64, green_mode: bool, radius: f64) {
+    let fi = frame.to_i64()
+    let sx = fast_sin(eng, fi * 2)
+    let cxr = fast_cos(eng, fi * 2)
+    let sy = fast_sin(eng, fi * 3)
+    let cyr = fast_cos(eng, fi * 3)
+    let steps: u64 = 128
+    for s in 0..steps {
+        let u = s.to_f64() / steps.to_f64()
+        let ai = ((s * 512) / steps).to_i64()
+        let x0 = fast_cos(eng, ai) * radius
+        let y0 = fast_sin(eng, ai) * radius
+        let z0 = fast_sin(eng, ai * 3 + fi * 4) * (radius * 0.16)
+
+        // Rotate X then Y
+        let y1 = y0 * cxr - z0 * sx
+        let z1 = y0 * sx + z0 * cxr
+        let x2 = x0 * cyr + z1 * sy
+        let z2 = -x0 * sy + z1 * cyr
+
+        let dist = 165.0 + z2
+        let p = 135.0 / dist
+        let px = cx + (x2 * p).to_i64()
+        let py = cy + (y1 * p).to_i64()
+        let depth_norm = ((120.0 - z2) * 1.4).to_i64()
+        let b_rad = if (z2 < -20.0) { 4 } else if (z2 < 10.0) { 3 } else { 2 }
+        let is_head = u <= progress && (progress - u) < 0.045
+        if (is_head) {
+            draw_disc(mut eng, px, py, 5, 255, 255, 255)
+        } else if (green_mode) {
+            draw_disc(mut eng, px, py, b_rad, clamp_u8(depth_norm / 4), clamp_u8(depth_norm + 60), clamp_u8(depth_norm / 2))
+        } else if (u <= progress) {
+            draw_disc(mut eng, px, py, b_rad, clamp_u8(depth_norm + 75), clamp_u8(depth_norm / 5), clamp_u8(depth_norm / 3))
+        } else {
+            draw_disc(mut eng, px, py, 2, 70, 35, 45)
+        }
+    }
+}
+
+/// 7. Real 3D rotating wireframe/solid melting CPU cube (blood, sweat & tears!)
+priv fn draw_3d_dying_cpu_cube(mut eng: Demo3D, cx: i64, cy: i64, frame: u64, heat: f64) {
+    let fi = frame.to_i64()
+    let ax = fi * 3
+    let ay = fi * 4
+    let sa = fast_sin(eng, ax)
+    let ca = fast_cos(eng, ax)
+    let sb = fast_sin(eng, ay)
+    let cb = fast_cos(eng, ay)
+    let sz: f64 = 24.0 + heat * 4.0
+
+    let vx: Vec<i64> = []
+    let vy: Vec<i64> = []
+    for i in 0..8 {
+        let x0: f64 = if ((i & 1) == 0) { -sz } else { sz }
+        let y0: f64 = if ((i & 2) == 0) { -sz } else { sz }
+        let z0: f64 = if ((i & 4) == 0) { -sz } else { sz }
+        let y1 = y0 * ca - z0 * sa
+        let z1 = y0 * sa + z0 * ca
+        let x2 = x0 * cb + z1 * sb
+        let z2 = -x0 * sb + z1 * cb
+        let p = 140.0 / (135.0 + z2)
+        vx.push(cx + (x2 * p).to_i64())
+        vy.push(cy + (y1 * p).to_i64())
+    }
+    // 12 wireframe edges of the spinning 3D cube!
+    let er: u8 = if (heat > 0.7 && ((frame / 3) % 2) == 0) { 255 } else { 255 }
+    let eg: u8 = if (heat > 0.7 && ((frame / 3) % 2) == 0) { 255 } else { 90 }
+    let eb: u8 = if (heat > 0.7 && ((frame / 3) % 2) == 0) { 255 } else { 110 }
+    draw_line(mut eng, vx[0], vy[0], vx[1], vy[1], er, eg, eb)
+    draw_line(mut eng, vx[2], vy[2], vx[3], vy[3], er, eg, eb)
+    draw_line(mut eng, vx[4], vy[4], vx[5], vy[5], er, eg, eb)
+    draw_line(mut eng, vx[6], vy[6], vx[7], vy[7], er, eg, eb)
+    draw_line(mut eng, vx[0], vy[0], vx[2], vy[2], er, eg, eb)
+    draw_line(mut eng, vx[1], vy[1], vx[3], vy[3], er, eg, eb)
+    draw_line(mut eng, vx[4], vy[4], vx[6], vy[6], er, eg, eb)
+    draw_line(mut eng, vx[5], vy[5], vx[7], vy[7], er, eg, eb)
+    draw_line(mut eng, vx[0], vy[0], vx[4], vy[4], er, eg, eb)
+    draw_line(mut eng, vx[1], vy[1], vx[5], vy[5], er, eg, eb)
+    draw_line(mut eng, vx[2], vy[2], vx[6], vy[6], er, eg, eb)
+    draw_line(mut eng, vx[3], vy[3], vx[7], vy[7], er, eg, eb)
+    for i in 0..8 {
+        draw_disc(mut eng, vx[i], vy[i], 2, 170, 255, 238)
+    }
+
+    // Inner panicked CPU face crying cyan tears, sweating blue drops & bleeding crimson!
+    fill_rect(mut eng, cx - 15, cy - 15, 30, 30, if (heat > 0.75 && ((frame / 4) % 2) == 0) { 145 } else { 42 }, 10, 18)
+    draw_outline(mut eng, cx - 15, cy - 15, 30, 30, 255, 119, 119)
+    if (heat > 0.75) {
+        for di in 0..5 {
+            let d = di.to_i64() - 2
+            set_px_rgb(mut eng, cx - 7 + d, cy - 5 + d, 255, 255, 255)
+            set_px_rgb(mut eng, cx - 7 + d, cy - 5 - d, 255, 255, 255)
+            set_px_rgb(mut eng, cx + 7 + d, cy - 5 + d, 255, 255, 255)
+            set_px_rgb(mut eng, cx + 7 + d, cy - 5 - d, 255, 255, 255)
+        }
+    } else {
+        fill_rect(mut eng, cx - 10, cy - 8, 5, 5, 255, 255, 255)
+        fill_rect(mut eng, cx + 5, cy - 8, 5, 5, 255, 255, 255)
+        fill_rect(mut eng, cx - 8, cy - 6, 2, 2, 0, 0, 0)
+        fill_rect(mut eng, cx + 7, cy - 6, 2, 2, 0, 0, 0)
+    }
+    fill_rect(mut eng, cx - 5, cy + 4, 10, 6, 0, 0, 0)
+    draw_outline(mut eng, cx - 5, cy + 4, 10, 6, 255, 255, 255)
+    // Cyan tears streaming!
+    for tyu in 0..16 {
+        let ty = tyu.to_i64()
+        let col_hi = (((fi + ty) % 4) == 0)
+        let cr: u8 = if (col_hi) { 255 } else { 110 }
+        let cg: u8 = 255
+        let cb: u8 = 255
+        set_px_rgb(mut eng, cx - 7, cy - 1 + ty, cr, cg, cb)
+        set_px_rgb(mut eng, cx + 7, cy - 1 + ty, cr, cg, cb)
+    }
+    // Flying blue sweat droplets!
+    for ku in 0..4 {
+        let age = ((fi * 3 + ku.to_i64() * 9) % 24)
+        let dir: i64 = if ((ku % 2) == 0) { -1 } else { 1 }
+        draw_disc(mut eng, cx + dir * (16 + age / 2), cy - 14 - age / 2 + (age * age) / 28, 2, 120, 235, 255)
+    }
+    // Crimson blood dripping from CPU cube bottom!
+    for bu in 0..4 {
+        let b = bu.to_i64()
+        let bl = 8 + ((fi * 2 + b * 7) % 18)
+        let bx = cx - 12 + b * 8
+        for byu in 0..bl.to_u64() {
+            let by = byu.to_i64()
+            let hi = by + 2 >= bl
+            set_px_rgb(mut eng, bx, cy + 15 + by, 255, if (hi) { 120 } else { 15 }, if (hi) { 130 } else { 28 })
+        }
+    }
+}
+
+pub fn render_3d_frame(mut eng: Demo3D, frame: u64, langs: [str]) {
+    eng.shake_x = 0
+    eng.shake_y = 0
+    let total = langs.len()
+    let total_s = format_u64_commas(total)
+    let lps_10s = (total + 5) / 10
+    let greetz = "   *** BLOOD OUROBOROS // GHUNTLEY.COM ***   PREVIOUS WORLD RECORD 128 QUINES -> $total_s LANGUAGES * EMPIRICAL SATURATION * 13.29 MIB BLOOD * GREETZ: MY 12 YEAR OLD SON WHO IS IN SURGERY RIGHT NOW * RAZOR 1911 * FAIRLIGHT * FUTURE CREW * @MAMETTER * HAPPY NEW YEAR 2027 * MWUAHAHAHAHA ***   "
+
+    // --- SCENE 1 (0:00–0:03, frames 0..179): WAREZ CRACKTRO NFO INTRO ON 3D HORIZON GRID ---
+    if (frame < 180) {
+        draw_3d_horizon(mut eng, frame, 96, false)
+        step_and_draw_stars(mut eng, 2.2, 95)
+        step_and_draw_blood(mut eng, 8, 36)
+
+        fill_rect(mut eng, 24, 24, 272, 134, 8, 0, 18)
+        draw_outline(mut eng, 24, 24, 272, 134, 255, 80, 100)
+        draw_outline(mut eng, 26, 26, 268, 130, 170, 255, 238)
+        draw_text_shadow(mut eng, 36, "BLOOD OUROBOROS", 255, 255, 255, 2)
+        draw_text_center(mut eng, 58, "=== GHUNTLEY.COM ===", 238, 238, 119, 1)
+        draw_text_center(mut eng, 78, "PREVIOUS WORLD RECORD 128 QUINES", 170, 255, 238, 1)
+        draw_text(mut eng, 38, 94, "PAYLOAD : $total_s LANGUAGES", 255, 119, 119, 1)
+        draw_text(mut eng, 38, 108, "SIZE    : 13.29 MIB BLOOD", 255, 255, 255, 1)
+        draw_text(mut eng, 38, 122, "AUDIO   : 142 BPM MEGA-BASS", 170, 255, 102, 1)
+        if (((frame / 8) % 2) == 0) {
+            draw_text_center(mut eng, 141, ">>> PRESS PLAY ON PAIN <<<", 255, 255, 255, 1)
+        }
+        draw_sine_scroller(mut eng, frame, greetz)
+        return
+    }
+
+    // --- SCENE 2 (0:03–0:08, frames 180..479): 3D BLOOD WARP TUNNEL + 3D TORUS + VECTOR BALLS ---
+    if (frame < 480) {
+        let local = frame - 180
+        let u = local.to_f64() / 300.0
+        draw_blood_tunnel(mut eng, frame, 4, false)
+        draw_3d_torus(mut eng, 160, 96, frame, 0.2 + u * 0.5, false, 60.0)
+        // 6 orbiting 3D chrome-crimson vector balls!
+        for b in 0..6 {
+            let ang_i = frame.to_i64() * 5 + (b * 512 / 6).to_i64()
+            let bx = 160 + (fast_cos(eng, ang_i) * 86.0).to_i64()
+            let by = 96 + (fast_sin(eng, ang_i * 2) * 44.0).to_i64()
+            draw_vector_ball(mut eng, bx, by, 7, false)
+        }
+        step_and_draw_blood(mut eng, 12, 46)
+
+        let cnt = 4 + (u * u * 1800.0).to_i64().to_u64()
+        draw_text_shadow(mut eng, 12, "WARP ENGAGED", 255, 255, 255, 2)
+        draw_text_shadow(mut eng, 88, "${format_u64_commas(cnt)} LANGS", 238, 238, 119, 2)
+        if (cnt > 128) {
+            draw_text_center(mut eng, 114, "MAME 128 RECORD SHATTERED! (74X)", 170, 255, 102, 1)
+        }
+        draw_sine_scroller(mut eng, frame, greetz)
+        return
+    }
+
+    // --- SCENE 3 (0:08–0:18, frames 480..1079): 10-SECOND 5,773-LANG WARP + 3D DYING CPU CUBE! ---
+    if (frame < 1080) {
+        let local = frame - 480
+        let u = local.to_f64() / 599.0
+        let mag = (1.0 + u * 3.5).to_i64()
+        let rx = next_rand(mut eng)
+        let ry = next_rand(mut eng)
+        eng.shake_x = (rx % (mag.to_u64() * 2 + 1)).to_i64() - mag
+        eng.shake_y = (ry % (mag.to_u64() * 2 + 1)).to_i64() - mag
+
+        draw_blood_tunnel(mut eng, frame, 6, false)
+        step_and_draw_stars(mut eng, 4.5, 180)
+        step_and_draw_blood(mut eng, 18, 36)
+
+        // Blazing 3-column warp wall cycling ALL real languages in 10 seconds!
+        let base_idx = (local * total) / 600
+        let shown = if (local >= 595) { total } else { ((local + 1) * total) / 600 }
+        for r in 0..11 {
+            for c in 0..3 {
+                let idx = (base_idx + r * 3 + c) % total
+                let name = langs[idx]
+                let trunc = if (name.len() > 16) { name[0..16] } else { name }
+                let (tr, tg, tb): (u8, u8, u8) = match ((idx + frame) % 4) {
+                    0 => (255, 255, 255),
+                    1 => (170, 255, 238),
+                    2 => (255, 190, 120),
+                    _ => (238, 238, 119),
+                }
+                draw_text(mut eng, 4 + c.to_i64() * 105, 38 + r.to_i64() * 12, trunc, tr, tg, tb, 1)
+            }
+        }
+
+        // Translucent dark box framing the spinning 3D dying CPU cube
+        fill_rect(mut eng, 88, 42, 144, 128, 14, 0, 10)
+        draw_outline(mut eng, 88, 42, 144, 128, if (((frame / 4) % 2) == 0) { 255 } else { 170 }, 70, 90)
+        draw_3d_dying_cpu_cube(mut eng, 160, 88, frame, u)
+
+        let temp_c = 68 + (u * 38.0).to_i64()
+        let ram_pct = 42 + (u * 57.0).to_i64()
+        draw_text_center(mut eng, 134, "TEMP ${temp_c}C  RAM ${ram_pct}%", 255, 119, 119, 1)
+        draw_text_center(mut eng, 146, "$lps_10s L/S  MELTDOWN!", 170, 255, 238, 1)
+        draw_text_center(mut eng, 158, if (local > 240 && ((frame / 6) % 2) == 0) { "AW, SNAP! DYING!" } else { "ALL $total_s IN 10s" }, 238, 238, 119, 1)
+
+        // Crisp top giant counter banner
+        fill_rect(mut eng, 0, 0, 320, 32, 18, 0, 8)
+        fill_rect(mut eng, 0, 32, 320, 1, 255, 60, 80)
+        draw_text_shadow(mut eng, 9, "${format_u64_commas(shown)} / $total_s LANGS", 255, 255, 255, 2)
+
+        // Final 0.4s glitch/strobe ramp into the 0:18.0 reveal sub-drop!
+        if (local >= 575) {
+            let gu = (local - 575).to_f64() / 24.0
+            let gmag = 4 + (gu * 7.0).to_i64()
+            let grx = next_rand(mut eng)
+            let gry = next_rand(mut eng)
+            eng.shake_x = (grx % (gmag.to_u64() * 2 + 1)).to_i64() - gmag
+            eng.shake_y = (gry % (gmag.to_u64() * 2 + 1)).to_i64() - gmag
+            let bars: u64 = 5 + ((local - 575) / 5)
+            for bi in 0..bars {
+                let br = next_rand(mut eng)
+                let gy = (br % 172).to_i64()
+                let gh = 2 + ((br >> 12) % 6).to_i64()
+                let gc = (br >> 20) % 4
+                let (cr, cg, cb): (u8, u8, u8) = match gc {
+                    0 => (255, 40, 70),
+                    1 => (100, 255, 240),
+                    2 => (255, 255, 255),
+                    _ => (255, 240, 80),
+                }
+                fill_rect(mut eng, 0, gy, 320, gh, cr, cg, cb)
+            }
+            if (local >= 592 && ((local % 2) == 0)) {
+                draw_text_shadow(mut eng, 88, "$total_s!", 255, 255, 255, 3)
+            }
+        }
+
+        draw_sine_scroller(mut eng, frame, greetz)
+        return
+    }
+
+    // --- SCENE 4 (0:18–0:24, frames 1080..1439): PLASMA SHOCKWAVE + 3D EMERALD OUROBOROS ---
+    if (frame < 1440) {
+        let local = frame - 1080
+        if (local < 5) { clear_rgb(mut eng, 255, 255, 255); return }
+        if (local < 10) { clear_rgb(mut eng, 0, 255, 120); return }
+        draw_plasma(mut eng, frame, true)
+        draw_3d_torus(mut eng, 160, 96, frame, 1.0, true, 68.0)
+        for b in 0..4 {
+            let ang_i = -frame.to_i64() * 4 + (b * 128).to_i64()
+            draw_vector_ball(mut eng, 160 + (fast_cos(eng, ang_i) * 96.0).to_i64(), 96 + (fast_sin(eng, ang_i) * 52.0).to_i64(), 6, true)
+        }
+
+        fill_rect(mut eng, 36, 56, 248, 84, 0, 14, 8)
+        draw_outline(mut eng, 36, 56, 248, 84, 0, 255, 110)
+        draw_text_shadow(mut eng, 66, "SHA-256 MATCH", 120, 255, 140, 2)
+        draw_text_center(mut eng, 92, "100% BYTE-EXACT CLOSURE", 255, 255, 255, 1)
+        draw_text_center(mut eng, 108, "$total_s VERIFIED LANGUAGES", 170, 255, 238, 1)
+        draw_text_center(mut eng, 124, "13.29 MIB  |  74X WORLD RECORD", 238, 238, 119, 1)
+
+        draw_sine_scroller(mut eng, frame, greetz)
+        return
+    }
+
+    // --- SCENE 5 (0:24–0:30, frames 1440..1799): 3D HORIZON + DRIPPING BLOOD + HAPPY NEW YEAR 2027 ---
+    draw_3d_horizon(mut eng, frame, 88, false)
+    step_and_draw_stars(mut eng, 3.0, 88)
+    step_and_draw_blood(mut eng, 11, 56)
+    draw_3d_torus(mut eng, 160, 96, frame, 1.0, false, 76.0)
+
+    // Starburst New Year fireworks
+    for s in 0..22 {
+        let sx = ((s * 61 + frame * 3) % 300).to_i64() + 10
+        let sy = ((s * 37 + frame * 2) % 140).to_i64() + 16
+        let hi = ((s + frame) % 3) == 0
+        let (r, g, b): (u8, u8, u8) = match ((s + frame) % 4) {
+            0 => (255, 255, 255),
+            1 => (238, 238, 119),
+            2 => (170, 255, 238),
+            _ => (255, 119, 119),
+        }
+        set_px_rgb(mut eng, sx, sy, r, g, b)
+        if (hi) {
+            set_px_rgb(mut eng, sx + 1, sy, r, g, b)
+            set_px_rgb(mut eng, sx - 1, sy, r, g, b)
+            set_px_rgb(mut eng, sx, sy + 1, r, g, b)
+            set_px_rgb(mut eng, sx, sy - 1, r, g, b)
+        }
+    }
+
+    fill_rect(mut eng, 26, 36, 268, 122, 8, 0, 14)
+    draw_outline(mut eng, 26, 36, 268, 122, 255, 70, 90)
+    draw_text_shadow(mut eng, 46, "BLOOD OUROBOROS", 255, 255, 255, 2)
+    draw_text_shadow(mut eng, 70, "74X WORLD RECORD", 238, 238, 119, 2)
+    draw_text_center(mut eng, 98, "$total_s LANGUAGES  |  FULL LOOP", 255, 119, 119, 1)
+    let ny_g: u8 = if (((frame / 8) % 2) == 0) { 255 } else { 200 }
+    draw_text_shadow(mut eng, 114, "HAPPY NEW YEAR 2027!", 120, ny_g, 255, 2)
+    draw_text_center(mut eng, 142, "100% BLOOD 0.0.24  |  GHUNTLEY.COM", 187, 187, 187, 1)
+    draw_sine_scroller(mut eng, frame, greetz)
+}
