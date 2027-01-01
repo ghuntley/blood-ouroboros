@@ -1,6 +1,6 @@
 # Blood Ouroboros 9,502-Language Final Closure Report
 
-**Timestamp:** `2027-01-01T08:47:00Z` (`2027-01-01T19:47:00+11:00 AEDT`)
+**Timestamp:** `2027-01-01T08:52:00Z` (`2027-01-01T19:52:00+11:00 AEDT`)
 **Scope:** Frozen `9,502`-language (`full`) and `9,492`-language (`core`) Blood Ouroboros quine relays across `89` groups (`G00–G88`), verified byte-exact end-to-end offline under Wasmer `7.6.0` WASI and macOS `sandbox-exec` (`deny network*`).
 
 ---
@@ -32,7 +32,7 @@ All group-chain `summary.json` certificates reside under `/Users/ghuntley/.gemin
 - **`G88` Closure:** `G88[83] brainfuck` produced `13,310,616 B` matching `work/sun560/final9502/full.blood` (`ba2d14990acc8107ffa4304c5e3439c30e88b4d098358002dd04ebdd4a60a2d6`) byte-for-byte.
 - **Shard `summary.json` Certificates:**
   - `final_full_A/summary.json` (`0..9`, `10` groups, `1,967` stages, `fail_count=0`)
-  - `final_full_B/summary.json` (`10, 11, 13..20`, `10` certified groups, `2,257` certified stages, `fail_count=0` on `10,11,13..20`; `G12` superseded by `final_full_G12`)
+  - `final_full_B/summary.json` (`10, 11, 13..20`, `10` certified groups, `2,376` certified stages, `fail_count=0` on `10,11,13..20`; `G12` superseded by `final_full_G12`)
   - `final_full_G12/summary.json` (`12`, `1` group, `294` stages, `fail_count=0`)
   - `final_full_C/summary.json` (`21..33`, `13` groups, `1,409` stages, `fail_count=0`)
   - `final_full_D/summary.json` (`34..51`, `18` groups, `810` stages, `fail_count=0`)
@@ -51,8 +51,8 @@ All group-chain `summary.json` certificates reside under `/Users/ghuntley/.gemin
 
 ### Live Strict-Serial Continuous 2-Lap Replay (`work/sun560/final9502/relay.py`)
 - Running continuously under `/usr/bin/sandbox-exec -p '(version 1)(allow default)(deny network*)'`:
-  - **`full` (`9,502` stages):** detached `PID 3337`, ledger dir `work/sun560/final9502/full-ba2d14990acc8107` (`full.log`), active (`01:21+`), `G00` cleared (`GROUP 1 0 1 13310349 b0d40954...`); `audit.py full`: `PASS ledger continuity full 30 of 19004 verified laps 0`, `Next (1, 'prolanm57')`.
-  - **`core` (`9,492` stages):** detached `PID 3338`, ledger dir `work/sun560/final9502/core-e0b989ba34a6dcc0` (`core.log`), active (`01:21+`), `G00` cleared (`GROUP 1 0 1 13308251 3bdeae0f...`); `audit.py core`: `PASS ledger continuity core 31 of 18984 verified laps 0`, `Next (1, 'tregex57')`.
+  - **`full` (`9,502` stages):** detached `PID 3337`, ledger dir `work/sun560/final9502/full-ba2d14990acc8107` (`full.log`), active (`07:08+`), `G00` cleared (`GROUP 1 0 1 13310349 b0d40954...`); `audit.py full`: `PASS ledger continuity full 133 of 19004 verified laps 0`, `Next (1, 'qgo')`.
+  - **`core` (`9,492` stages):** detached `PID 3338`, ledger dir `work/sun560/final9502/core-e0b989ba34a6dcc0` (`core.log`), active (`07:08+`), `G00` cleared (`GROUP 1 0 1 13308251 3bdeae0f...`); `audit.py core`: `PASS ledger continuity core 133 of 18984 verified laps 0`, `Next (1, 'qgo')`.
 
 ---
 
