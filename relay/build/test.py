@@ -9217,6 +9217,10 @@ import exp94016a
 exp94016a.register(reg)
 import exp94055a
 exp94055a.register(reg)
+import exp_loftlang
+exp_loftlang.register(reg)
+import exp_synesthesialisp
+exp_synesthesialisp.register(reg)
 import exp89003a
 exp89003a.register(reg)
 import exp60002c

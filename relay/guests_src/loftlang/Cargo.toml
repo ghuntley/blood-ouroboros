@@ -1,0 +1,21 @@
+[workspace]
+
+[package]
+name = "loft-wasi"
+version = "0.10.0"
+edition = "2024"
+publish = false
+description = "Offline WASI guest runner for unmodified Loft Lang (captures Stage-0 emitted Out rows to stdout)."
+
+[dependencies]
+loft-check = { git = "https://github.com/nbardy/loft.git", rev = "cb4f388812a681a72204e0ce51bb8a109fce00e8" }
+loft-eval = { git = "https://github.com/nbardy/loft.git", rev = "cb4f388812a681a72204e0ce51bb8a109fce00e8" }
+loft-ir = { git = "https://github.com/nbardy/loft.git", rev = "cb4f388812a681a72204e0ce51bb8a109fce00e8" }
+loft-parse = { git = "https://github.com/nbardy/loft.git", rev = "cb4f388812a681a72204e0ce51bb8a109fce00e8" }
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"
