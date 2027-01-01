@@ -9335,6 +9335,10 @@ import exp94016a
 labels.update(exp94016a.labels)
 import exp94055a
 labels.update(exp94055a.labels)
+import exp_loftlang
+labels.update(exp_loftlang.labels)
+import exp_synesthesialisp
+labels.update(exp_synesthesialisp.labels)
 import exp89003a
 labels.update(exp89003a.labels)
 import exp60002c
