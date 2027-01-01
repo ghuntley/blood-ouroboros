@@ -5,7 +5,7 @@ def lf(s):
 def soros(s):
  return '^$ "'+''.join('\\n' if c=='\n' else ('\\'+c if c in '\\"$()[]|#;' else c) for c in s)+'"'
 wrap={
- 'zenlang':lambda s:'fn main() -> str { '+json.dumps(s)+' }',
+ 'zenlang':lambda s:'fn main() -> str { '+json.dumps(s).replace('{','{{').replace('}','}}')+' }',
  'fift':lambda s:'"'+s.replace('"','" type 34 emit "').replace(chr(10),'" type 10 emit "')+'" type','soros':soros,
 }
 rows=[

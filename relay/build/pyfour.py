@@ -9,7 +9,25 @@ def pushy(s):
  return '`'+body(s)+'`"\n'
 def haystack(s):
  return '"'+body(s).replace('"','"o34c"').replace('\n','"o10c"')+'"O|\n'
-def commata(s):return '"'+body(s)+'"\n'
+def commata(s):
+ b=body(s)
+ if not b:return '\n'
+ if '"' not in b and not b.endswith('\\') and b[0] not in '-0123456789':
+  return '"'+b+'"\n'
+ parts=[]
+ i=0;n=len(b)
+ while i<n:
+  if b[i]=='"' or b[i] in '-0123456789' or (b[i]=='\\' and (i+1>=n or b[i+1] in '\\"')):
+   parts.append(f'{ord(b[i])}c')
+   i+=1
+   continue
+  j=i
+  while j<n and b[j]!='"':
+   if b[j]=='\\' and (j+1>=n or b[j+1] in '\\"'):break
+   j+=1
+  parts.append('"'+b[i:j]+'"')
+  i=j
+ return parts[0]+''.join(p+'+' for p in parts[1:])+'\n'
 def ly(s):
  assert '\\n' not in s
  return '"'+s.replace('"','\\"')+'"&o\n'

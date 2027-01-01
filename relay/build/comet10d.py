@@ -1,6 +1,14 @@
 import re
 def encode(s):
-    return 'ouo '+','.join(chr(96)+'"'+chr(96) if t=='"' else '"'+t+'"' for t in re.findall('[^"]+|"',s))+' >>'
+    toks=[chr(96)+'"'+chr(96) if t=='"' else '"'+t+'"' for t in re.findall('[^"]+|"',s)]
+    if len(toks)<=64:
+        return 'ouo '+','.join(toks)+' >>'
+    def emit(items):
+        if len(items)<=64:
+            return ' '.join([f'fwun p{i}() [: {item} :]' for i,item in enumerate(items)]+[f'p{i}()' for i in range(len(items))])
+        return emit([emit(items[i:i+64]) for i in range(0,len(items),64)])
+    stmts=['ouo '+','.join(toks[i:i+64])+' >>' for i in range(0,len(toks),64)]
+    return f'fwun r() [: {emit(stmts)} :] r()'
 wrap={'uwucute':encode}
 labels={'uwucute':['UwU: A cute esolang','PhoenixHO-dev/UwU C++ bytecode interpreter / WASI']}
 negative='ouo ( >>'

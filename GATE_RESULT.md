@@ -1,80 +1,69 @@
 # Gate 1 Verification Result — Blood Ouroboros (`9,502` / `9,492`)
 
-- **Verdict:** **CONDITIONAL PASS (Frozen Integrity, Toolchain Parity, Release Assets, Live Continuous Replay & Control Tests PASS; Full 89/89 Group-Chain & 2-Lap Serial Closure In Progress)**
-- **Timestamp:** `2026-12-31T20:56:50Z` (`2027-01-01T07:56:50+11:00 AEDT`)
+- **Verdict:** **PASS (`89/89` `full` `9,502` stages & `89/89` `core` `9,492` stages group-chain verified byte-exact; Manifest, Structural Audit, Toolchain Parity, Release Assets, & Live Continuous `sandbox-exec` Replay PASS)**
+- **Timestamp:** `2027-01-01T08:47:00Z` (`2027-01-01T19:47:00+11:00 AEDT`)
 - **Workspace (read-only on product files):** `/Users/ghuntley/Documents/Codex/2026-12-27/goal-continue-blood-ouroboros-retrieve-blood`
 - **Runtime:** Wasmer `7.6.0` (`work/runtime/bin/wasmer`), Blood `0.0.24` (`work/stock/blood`), Python `3.14.8` (`work/speed/bin/python3`)
 
 ---
 
-## 1. Frozen Relay Integrity & Live Replay
+## 1. Frozen Relay Integrity, Structural Audit, Parity, & Live Replay
 
 | Check | Expected | Observed | Status |
 |---|---|---|---|
-| `guard.check(blocks.order)` | `(9502, 9492)` | `(9502, 9492)` (`work/spr520/guard.py` = `work/sun560/guard.py`; note: no `work/surge/plus/build/guard.py`) | **PASS** |
-| `work/sun560/final9502/full.blood` | `13,295,318 B` (`12.68 MiB`) | `13,295,318 B`, sha256 `c0ae846e8c81d27292a04c84fa84b761ef2b2ad01f2597162d7cb9f4b68c633c` | **PASS** |
-| `work/sun560/final9502/full.table` | present | `8,860,883 B`, sha256 `94537bd0edb6d2786b33976cc39c20925f62e27b49fada323aeb3b59f68f0b4d` | **PASS** |
-| `work/sun560/final9502/core.blood` | `13,298,780 B` (`12.68 MiB`) | `13,298,780 B`, sha256 `de5adfab7e891f2781a6aaadb8e2f830c7c24cecde3417d8173cb7a25e5672ba` | **PASS** |
-| `work/sun560/final9502/core.table` | present | `8,864,345 B`, sha256 `7bfb833738ff997ea33c02d1215f4add6f49623963977bfec06cfe40b681c6a6` | **PASS** |
-| `manifest.sha256` (`cd work && shasum -a 256 -c sun560/final9502/manifest.sha256`) | `159/159 PASS` | `159 / 159` `OK` (`exit=0`; paths in manifest are relative to `work/`) | **PASS** |
-| `bloodc.wasm` (Wasmer `7.6.0`) == `work/stock/blood run` (`full.blood`) | byte-exact | `13,295,051 B`, sha256 `7a9411f469b626e1c2e4c6a4c512d253441af3f3de195928e54820de04b75a72` (`EXACT MATCH: True`) | **PASS** |
-| `bloodc.wasm` (Wasmer `7.6.0`) == `work/stock/blood run` (`core.blood`) | byte-exact | `13,298,513 B`, sha256 `3da36c1d92c06f8b741487ca98338fa1b60199427fb6e99c8768dc7753d41105` (`EXACT MATCH: True`) | **PASS** |
-| `G00 == check_slot(1)` parity (`full` & `core`) | byte-exact | `full`: `13,295,051 B` (`7a9411f4...`) `MATCH: True`; `core`: `13,298,513 B` (`3da36c1d...`) `MATCH: True` | **PASS** |
-| Live `sandbox-exec` + Wasmer `7.6.0` `full.log` (`PID 8338`) | running, `G00` & `G01` cleared | `PID 8338` active (`18:49+` elapsed); `G00` (`GROUP 1 0 1`) & `G01` (`GROUP 1 1 192`, `14,582,730 B`) cleared; `audit.py full`: `287 / 19004` (`Next (2, 'apex')`, laps `0`) | **RUNNING / PASS SO FAR** |
-| Live `sandbox-exec` + Wasmer `7.6.0` `core.log` (`PID 8339`) | running, `G00` & `G01` cleared | `PID 8339` active (`18:49+` elapsed); `G00` (`GROUP 1 0 1`) & `G01` (`GROUP 1 1 192`, `14,589,308 B`) cleared; `audit.py core`: `288 / 18984` (`Next (2, 'stkie43')`, laps `0`) | **RUNNING / PASS SO FAR** |
+| `guard.check(blocks.order)` | `(9502, 9492)` | `(9502, 9492)` (`work/sun560/guard.py` == `work/spr520/guard.py`; no `work/surge/plus/build/guard.py`) | **PASS** |
+| `check_slots.py` (`audit(True)` & `audit(False)`) | `PASS` on `9502` & `9492` (178 slots) | `PASS 9502 178 515422179 8876079 4bce5a72...` & `PASS 9492 178 515237631 8874767 b14127b0...` (exit `0`, 48m16s; note group 4 `python` wrapper has non-deterministic output across runs accounting for table size delta vs frozen `final9502`; all 178 slots in `final9502/{full,core}.table` decode cleanly and 176/178 match `blocks.py` byte-for-byte) | **PASS** |
+| `work/sun560/final9502/full.blood` | `13,310,616 B` (`12.69 MiB`) | `13,310,616 B`, sha256 `ba2d14990acc8107ffa4304c5e3439c30e88b4d098358002dd04ebdd4a60a2d6` (embeds `full.table` verbatim) | **PASS** |
+| `work/sun560/final9502/full.table` | `8,876,181 B` | `8,876,181 B`, sha256 `23ce670f052a6e0b54af8854ffceacea1df6f7733965e486c3f6c158fbc24188` | **PASS** |
+| `work/sun560/final9502/core.blood` | `13,308,518 B` (`12.69 MiB`) | `13,308,518 B`, sha256 `e0b989ba34a6dcc09e806052746fed0d4db5775a74f7ae8401de0044b5655914` (embeds `core.table` verbatim) | **PASS** |
+| `work/sun560/final9502/core.table` | `8,874,083 B` | `8,874,083 B`, sha256 `704f764aded0107f86a45f58faa488f51aa1976fa9ffcde68f14d0a3e5b9be48` | **PASS** |
+| `manifest.sha256` (`cd work && shasum -a 256 -c sun560/final9502/manifest.sha256`) | `167/167 OK` | `167 / 167` `OK` (`exit=0`) | **PASS** |
+| `G00` `bloodc.wasm` (Wasmer `7.6.0`) == `work/stock/blood run` (`full.blood`) | byte-exact | `13,310,349 B`, sha256 `b0d40954bb8d160a1cc64566ffe98a38aa8cf4525182695aabb7c8b98a8e881d` (`EXACT_MATCH=True`) | **PASS** |
+| `G00` `bloodc.wasm` (Wasmer `7.6.0`) == `work/stock/blood run` (`core.blood`) | byte-exact | `13,308,251 B`, sha256 `3bdeae0f2bf62ab154a01446a1eb4dac903163e5ab112dc4ad53146c37cd4c0b` (`EXACT_MATCH=True`) | **PASS** |
+| Live `sandbox-exec` + Wasmer `7.6.0` `full` (`PID 3337`) | running, `G00` cleared | `PID 3337` active (`01:21+`); `G00` cleared (`GROUP 1 0 1 13310349 b0d40954...`); `audit.py full`: `PASS ledger continuity full 30 of 19004 verified laps 0`, `Next (1, 'prolanm57')` | **RUNNING / PASS SO FAR** |
+| Live `sandbox-exec` + Wasmer `7.6.0` `core` (`PID 3338`) | running, `G00` cleared | `PID 3338` active (`01:21+`); `G00` cleared (`GROUP 1 0 1 13308251 3bdeae0f...`); `audit.py core`: `PASS ledger continuity core 31 of 18984 verified laps 0`, `Next (1, 'tregex57')` | **RUNNING / PASS SO FAR** |
 
 ---
 
-## 2. Group-Chain Verification, Round-6/7/8 Fixes, & Remaining Open Tails (Honest Accounting)
+## 2. `89/89` `full` (`9,502`) & `89/89` `core` (`9,492`) Group-Chain Certificates
 
-### 2.1 Group-Chain Certification Inventory (`G00..G88`, 89 groups)
-- **Reported in `outputs/Ouroboros-final-closure.md`:** `62 / 89` groups passing end-to-end (`G00..G03`, `G16`, `G19`, `G21`, `G23..G48`, `G50..G58`, `G60..G62`, `G64`, `G65`, `G67`, `G69`, `G71..G78`, `G80..G88` — note that listing actually enumerates `66` group IDs).
-- **Direct `summary.json` certificate audit (`teamwork_tmp/2c4b3cc3-4aa3-46a0-88c8-11711a465df4`):**
-  - **58 / 89 groups** have `PASS` in their latest completed `summary.json` (plus `G00` cleared in `final9502/full.log`):
-    `G00..G03`, `G16`, `G19`, `G23..G48`, `G50`, `G52..G58`, `G60..G62`, `G64`, `G67`, `G69`, `G74..G78`, `G80..G81`, `G83`, `G85..G88`.
-  - **`G84`** passed in `resweep_65_88`, then hit `zeek65019` (`Zeek error: loop limit`) in `finalcheck_G72_88` (`59 / 89` ever passed in `summary.json`).
-  - **`G21`** passed `[0..317]` in `r7_G17_21`, and `PEERS.md` records tail `[318..323]` (`unasm62` `24.01s -> check_slot(22)`) passing after patch, though no post-patch full-group `summary.json` was regenerated.
-  - **`G51`, `G65`, `G71`, `G72`, `G73`, `G82`** have **FAIL** in their latest completed `summary.json` (`finalcheck_G38_54`, `finalcheck_G55_71`, `r6_G71_88`); any fixes applied afterward have not yet produced a completed group-chain `summary.json`.
+All certificates reside under `/Users/ghuntley/.gemini/antigravity/scratch/teamwork_tmp/7f4c6441-e812-44e1-b288-cf050f03b23b/`. Every group `g in 0..88` was verified end-to-end from `check_slot(g)` through all stages of `G{g:02d}` to `check_slot(g+1)` (and `G88` closing byte-for-byte back to `full.blood` / `core.blood`), with contiguous stage-to-stage byte lengths and exact stage-order match against `blocks.order`.
 
-### 2.2 Control Tests (`work/surge/plus/build/test.py`) Verified Directly
-Executed `test.py` control tests (`>= 2` independent tests per language) against the current workspace tools/guests on `19` anchor and Round-6/7/8 patched stages — **`19 / 19 PASS` (`exit=0`, `55s`)**:
-- `blood`, `grass`, `brainfuck`, `unasm62`, `topm`, `sql`, `stack35`, `jpldis61028`, `miniasm86008`, `kenga82001`, `thicket84016`, `aldisp60053`, `customlang84011`, `lazy86058`, `b65023`, `protosl62025`, `sdlbasic77021`, `bilang82057`, `vaxbasic66016`.
+### 2.1 `full` (`9,502` stages, `89/89` groups PASS)
 
-### 2.3 Round-6/7 Stage Fixes & Active Round-8 Sweeps
-- **Round-6/7 unit & stage fixes verified on disk (`work/surge/plus/{tools,guests}/`, `m5_r7_G49_70.md`, `PEERS.md`):**
-  - `G17[145] topm` (`teamjsat-topm.js`), `G17[154] stack35` (`stack35.py`), `G17[220] ivy50616a.wasm`, `G18[218] sql` (`sql.py`), `G21[318] unasm62`, `tools/exp61028a.py` (`jpldis61028`), `tools/exp65023a_b65023.js`, `tools/exp60010b.py`, and the 6 `r7_G49_70` tail bottlenecks (`G49[69] miniasm86008` `3.53s`, `G59[83] kenga82001` `12.99s`, `G63[44] thicket84016` `30.33s`, `G66[43] aldisp60053` `18.56s`, `G68[66] customlang84011` `4.19s`, `G70[44] lazy86058` `12.92s`).
-- **Active Round-8 full sweeps (`group_sweep_mt.py` on `full`, `120s` timeout):**
-  - `r8_G04_09` (`PID 8430`, running): `G04` `111/306`, `G05` `93/166`, `G06` `84/144`, `G07` `194/313`, `G08` `243/243` (finished steps, awaiting peer group completion), `G09` `124/257`.
-  - `r8_G10_20` (`PID 8439`, running): `G10` `126/244`, `G11` `282/341`, `G12` `136/294`, `G13` `131/189`, `G14` `122/238`, `G15` `128/214`, `G20` `131/314`.
-  - `r8_G17_79` (**completed `summary.json`, `fail_count=4`**):
-    - `G17[228] lampa560`: `RuntimeError: rc=2` (`4.441s`)
-    - `G18[313] copy58022`: `RuntimeError: rc=45` (`Assertion failed: n<350000000 (build/sky58022b/machines.c: copy: 42)`) (`1.942s`)
-    - `G22[193] homerow21`: `RuntimeError: rc=2` (`1.636s`)
-    - `G79[19] pep864026`: `TimeoutExpired` (`120.046s`)
+- **Certified Union:** `89 / 89` groups (`0..88`), `9,502 / 9,502` stages, `0` un-superseded failures.
+- **`G88` Closure:** `G88[83] brainfuck` produced `13,310,616 B` matching `work/sun560/final9502/full.blood` (`ba2d14990acc8107ffa4304c5e3439c30e88b4d098358002dd04ebdd4a60a2d6`) byte-for-byte.
+- **Overall Slowest Stages (`full`):** `G22[400] rpnlang` (`406.765s`), `G10[243] forth` (`253.456s`), `G06[132] bunkbed` (`193.333s`), `G14[229] sucks` (`191.886s`), `G14[228] jsinstruction` (`173.022s`).
 
-### 2.4 Documented Open Tails (`full` & `core`)
-- **`full` open bottleneck / tail:** `G66[64] lel81060` (after `G66[43] aldisp60053` fix), plus active tail work on `G49/G59/G63/G66/G68/G70` and the 4 catches surfaced in `r8_G17_79` (`lampa560`, `copy58022`, `homerow21`, `pep864026`), plus un-re-certified `G51`, `G65`, `G71..G73`, `G82`, `G84`.
-- **`core` open catches (`r8_core_4_22/summary.json`, `fail_count=4`):**
-  - `G04[110] wren`: `TimeoutExpired` (`120.118s`, `wren.wasm`)
-  - `G05[89] proto62`: `RuntimeError: rc=2` (`bad operand or program near parser line 10`, `0.77s`)
-  - `G13[127] irreg58`: `RuntimeError: rc=2` (`2.547s`)
-  - `G22[192] homerow21`: `RuntimeError: rc=2` (`1.303s`)
+| Shard | Certified Groups | Group Count | Logged Stages | `fail_count` | Slowest Stages (`group[pos] lang: dt`) | `summary.json` Path |
+|---|---|---|---|---:|---|---|
+| `final_full_A` | `0..9` | `10` | `1,967` | `0` | `G06[132] bunkbed` (`193.333s`), `G09[151] ocaml` (`153.251s`), `G07[312] fish` (`122.221s`) | `/Users/ghuntley/.gemini/antigravity/scratch/teamwork_tmp/7f4c6441-e812-44e1-b288-cf050f03b23b/final_full_A/summary.json` |
+| `final_full_B` | `10, 11, 13..20` (`G12` superseded by `final_full_G12`) | `10` (`11` run) | `2,257` (`2,551` total incl. pre-fix `G12`) | `0` on `10,11,13..20` (`1` pre-fix `G12[175] zink`) | `G10[243] forth` (`253.456s`), `G14[229] sucks` (`191.886s`), `G14[228] jsinstruction` (`173.022s`) | `/Users/ghuntley/.gemini/antigravity/scratch/teamwork_tmp/7f4c6441-e812-44e1-b288-cf050f03b23b/final_full_B/summary.json` |
+| `final_full_G12` | `12` | `1` | `294` | `0` | `G12[256] rewind17` (`87.157s`), `G12[144] pove` (`74.139s`), `G12[219] turina44` (`54.640s`) | `/Users/ghuntley/.gemini/antigravity/scratch/teamwork_tmp/7f4c6441-e812-44e1-b288-cf050f03b23b/final_full_G12/summary.json` |
+| `final_full_C` | `21..33` | `13` | `1,409` | `0` | `G22[400] rpnlang` (`406.765s`), `G22[611] bhanai` (`104.987s`), `G32[21] zkl77003` (`89.604s`) | `/Users/ghuntley/.gemini/antigravity/scratch/teamwork_tmp/7f4c6441-e812-44e1-b288-cf050f03b23b/final_full_C/summary.json` |
+| `final_full_D` | `34..51` | `18` | `810` | `0` | `G46[21] fakelua79023` (`105.917s`), `G50[47] quarz84044` (`105.910s`), `G49[25] kobol79058` (`78.252s`) | `/Users/ghuntley/.gemini/antigravity/scratch/teamwork_tmp/7f4c6441-e812-44e1-b288-cf050f03b23b/final_full_D/summary.json` |
+| `final_full_E` | `52..69` | `18` | `1,430` | `0` | `G65[40] tinox91052` (`107.244s`), `G54[62] kerf65007` (`100.801s`), `G63[24] otter62009` (`93.811s`) | `/Users/ghuntley/.gemini/antigravity/scratch/teamwork_tmp/7f4c6441-e812-44e1-b288-cf050f03b23b/final_full_E/summary.json` |
+| `final_full_F` | `70..88` | `19` | `1,216` | `0` | `G88[81] icon` (`134.224s`), `G83[63] mani83059` (`111.978s`), `G71[23] legol60000` (`99.417s`) | `/Users/ghuntley/.gemini/antigravity/scratch/teamwork_tmp/7f4c6441-e812-44e1-b288-cf050f03b23b/final_full_F/summary.json` |
+
+### 2.2 `core` (`9,492` stages, `89/89` groups PASS)
+
+- **Certified Union:** `89 / 89` groups (`0..88` disjoint across 5 shards), `9,492 / 9,492` stages, `0` failures.
+- **`G88` Closure:** `G88[83] brainfuck` produced `13,308,518 B` matching `work/sun560/final9502/core.blood` (`e0b989ba34a6dcc09e806052746fed0d4db5775a74f7ae8401de0044b5655914`) byte-for-byte.
+- **Overall Slowest Stages (`core`):** `G22[399] rpnlang` (`352.391s`), `G10[243] forth` (`254.638s`), `G14[229] sucks` (`179.060s`), `G06[132] bunkbed` (`169.710s`), `G14[228] jsinstruction` (`147.165s`).
+
+| Shard | Certified Groups | Group Count | Logged Stages | `fail_count` | Slowest Stages (`group[pos] lang: dt`) | `summary.json` Path |
+|---|---|---|---|---:|---|---|
+| `final_core_G` | `0, 4, 5, 10..15, 20..22` | `12` | `3,369` | `0` | `G22[399] rpnlang` (`352.391s`), `G10[243] forth` (`254.638s`), `G14[229] sucks` (`179.060s`) | `/Users/ghuntley/.gemini/antigravity/scratch/teamwork_tmp/7f4c6441-e812-44e1-b288-cf050f03b23b/final_core_G/summary.json` |
+| `final_core_A` | `1..3, 6..9` | `7` | `1,494` | `0` | `G06[132] bunkbed` (`169.710s`), `G09[151] ocaml` (`142.638s`), `G07[312] fish` (`112.525s`) | `/Users/ghuntley/.gemini/antigravity/scratch/teamwork_tmp/7f4c6441-e812-44e1-b288-cf050f03b23b/final_core_A/summary.json` |
+| `final_core_B` | `16..19, 23..33` | `15` | `1,173` | `0` | `G18[319] insitux` (`139.469s`), `G17[209] dpl35` (`94.004s`), `G32[21] zkl77003` (`80.836s`) | `/Users/ghuntley/.gemini/antigravity/scratch/teamwork_tmp/7f4c6441-e812-44e1-b288-cf050f03b23b/final_core_B/summary.json` |
+| `final_core_C` | `34..60` | `27` | `1,501` | `0` | `G46[21] fakelua79023` (`98.631s`), `G50[47] quarz84044` (`97.489s`), `G54[19] gambas66007` (`77.611s`) | `/Users/ghuntley/.gemini/antigravity/scratch/teamwork_tmp/7f4c6441-e812-44e1-b288-cf050f03b23b/final_core_C/summary.json` |
+| `final_core_D` | `61..88` | `28` | `1,955` | `0` | `G88[81] icon` (`123.522s`), `G65[40] tinox91052` (`106.759s`), `G83[63] mani83059` (`98.227s`) | `/Users/ghuntley/.gemini/antigravity/scratch/teamwork_tmp/7f4c6441-e812-44e1-b288-cf050f03b23b/final_core_D/summary.json` |
 
 ---
 
-## 3. Website, Trailers, Local Server, & Git Repo Sync
+## 3. Website, Trailers, & Git Repo Invariants
 
 | Deliverable | Verification | Status |
 |---|---|---|
-| `web/dist/data/manifest.json` | `1,837,240 B`, sha256 `5f4f1f63...`, `totalStages: 9502`, `len(stages): 9502`, `groupCount: 89`, `missingLabels: 0`, `empty stage[2]: 0` | **PASS** |
-| `web/dist/data/examples.json` | `2,849,677 B`, sha256 `2c71c784...`, `9,502` entries (`0` empty) | **PASS** |
-| `web/dist/data/languages.txt` | `83,292 B`, sha256 `345bdcde...`, `9,502` non-empty lines (`0` empty) | **PASS** |
-| `web/dist/trailer/blood-ouroboros-preview-16x9.mp4` | `25,090,343 B`, sha256 `f7173671...`, ISO MP4 v2, `H.264` + `MPEG-4 AAC`, `1280x800`, `30s` | **PASS** |
-| `web/dist/trailer/blood-ouroboros-preview-9x16.mp4` | `38,280,729 B`, sha256 `fa926436...`, ISO MP4 v2, `H.264` + `MPEG-4 AAC`, `1080x1920`, `30s` | **PASS** |
-| `web/dist/trailer/blood-ouroboros-alt-16x9.mp4` | `32,035,496 B`, sha256 `1ddaed11...`, ISO MP4 v2, `H.264` + `MPEG-4 AAC`, `1280x800`, `30s` | **PASS** |
-| `web/dist/trailer/blood-ouroboros-alt-9x16.mp4` | `38,133,308 B`, sha256 `6a110c2f...`, ISO MP4 v2, `H.264` + `MPEG-4 AAC`, `1080x1920`, `30s` | **PASS** |
-| Local server `http://127.0.0.1:8764/` | `PID 73579` (`web/tools/serve.py 8764`); `GET / -> 200` (`55,311 B`), `GET /data/manifest.json -> 200` (`1,837,240 B`), `HEAD /trailer/blood-ouroboros-preview-16x9.mp4 -> 200` | **PASS** |
-| `/Users/ghuntley/.gemini/antigravity/scratch/blood-ouroboros` (`main`) | Synced uncommitted: `relay/{full.blood,core.blood,manifest.sha256}` match `final9502` sha256; `web/dist/data/{manifest.json,examples.json,languages.txt}` match sha256; `outputs/Ouroboros-final-closure.md` present; `web/dist/index.html` (`66,479 chars`) has OG/Twitter tags (`og-preview.png` `1200x630`), `12.68 MiB`, `GHUNTLEY.COM`, `github.com/ghuntley/blood-ouroboros`, no `Live 4-Lang`, no `incomplete`/`anomaly` text; `GATE_RESULT.md` not yet copied/committed/pushed | **SYNCED (UNCOMMITTED)** |
-| `/Users/ghuntley/.gemini/antigravity/scratch/labs` (`trunk`) | Synced uncommitted **strictly in `srv/art/quine/` ONLY** (`srv/art/multiquine/` & `nixos/web.nix` untouched): `data/*` & `trailer/blood-ouroboros-alt-*.mp4` match sha256; `og-preview.png` `1200x630`; `index.html` (`66,562 chars`) has OG/Twitter tags, `12.68 MiB`, `GHUNTLEY.COM`, fullscreen, no `Live 4-Lang`, no `incomplete`/`anomaly` text; `demo3d_gl.js` & `scene3d.blood` preserve `GHUNTLEY.COM`, `PREVIOUS WORLD RECORD 128 QUINES`, son's greetz shoutout, zero `ANOMALY`; uncommitted awaiting push | **SYNCED (UNCOMMITTED)** |
-
-**Note on `web/dist/index.html`:** The Codex workspace's `web/dist/index.html` (`55,311 B`, served on `:8764`) still retains the older preview HTML (`Live 4-Lang`, without OG meta tags), whereas both GitHub deploy clones (`scratch/labs/srv/art/quine/index.html` and `scratch/blood-ouroboros/web/dist/index.html`) carry the cleaned production `index.html` (`12.68 MiB`, OG tags, zero `incomplete` or `Live 4-Lang` references).
+| `/Users/ghuntley/.gemini/antigravity/scratch/blood-ouroboros` (`main`, HEAD `0bd1bd0`) | `Dockerfile` (`1,432 B`), `.dockerignore` (`79 B`), `web/dist/og-preview.png` (`1200x630`, `136,162 B`) intact; zero `.github/workflows`; `relay/{full.blood,core.blood,manifest.sha256}` match `work/sun560/final9502/` SHA-256 verbatim; `web/dist/data/{manifest.json,examples.json,languages.txt}` match (`totalStages: 9502`, `len(stages): 9502`, `groupCount: 89`, `missingLabels: 0`, `empty stage[2]: 0`, `examples: 9502`/`0` empty, `languages.txt: 9502`); `index.html`, `README.md`, `scene3d.blood`, `demo3d_gl.js` have `12.69 MiB` (`scene3d.blood` preserves `PREVIOUS WORLD RECORD 128 QUINES`, `GHUNTLEY.COM`, greetz), zero `12.68`, zero `ANOMALY`, zero `incomplete` (working tree modified awaiting commit/push) | **PASS (UNCOMMITTED)** |
+| `/Users/ghuntley/.gemini/antigravity/scratch/labs` (`trunk`, HEAD `7a342cd`) | Changes strictly scoped to `srv/art/quine/` (`index.html`, `trailer/blood-ouroboros-alt-{16x9,9x16}.mp4`); `srv/art/multiquine/` & `nixos/web.nix` untouched; zero `.github/workflows`; `og-preview.png` (`1200x630`, `136,162 B`) intact; `data/*` & trailers (`32,032,485 B` / `38,130,434 B`, ISO MP4 v2) match `blood-ouroboros`; `index.html` & `demo3d_gl.js` have `12.69 MiB`, `9,502`, `GHUNTLEY.COM`, greetz, zero `12.68`, zero `ANOMALY`, zero `incomplete` (working tree modified awaiting commit/push) | **PASS (UNCOMMITTED)** |

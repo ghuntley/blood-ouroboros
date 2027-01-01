@@ -1,7 +1,7 @@
 import json,string
 D='__INSERT_TABLE__'
 A='0123456789abcdefX'
-K=19000000
+K=28000000
 class Source(str):pass
 def dyn(s,k):return '.'+'.'.join(s) if s else ''
 def path(s,width):

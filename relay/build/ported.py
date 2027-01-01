@@ -1,8 +1,8 @@
 def wat(s):
  data=''.join(c if ' '<=c<='~' and c not in '"\\' else '\\%02x'%ord(c) for c in s)
- return '''(module
+ return f'''(module
 (import "wasi_snapshot_preview1" "fd_write" (func $out (param i32 i32 i32 i32) (result i32)))
-(memory (export "memory") 64)
+(memory (export "memory") {max(64, (len(s) + 65600) // 65536)})
 (data (i32.const 16) "'''+data+'''")
 (func (export "_start") (local $p i32) (local $n i32)
 (local.set $p (i32.const 16))

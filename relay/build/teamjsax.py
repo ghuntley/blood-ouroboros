@@ -9,7 +9,7 @@ def inst(test,op0,a,op1,b):return addr(test)+op0+addr(a)+op1+addr(b)
 def jump(x):return inst(0,'00',0,'00',x)
 def asm():
  # Increment the write instruction's encoded address before each emitted bit.
- count=26
+ count=29
  base=6144
  writer=0
  handlers=[0]*count

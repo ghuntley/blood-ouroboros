@@ -10,7 +10,7 @@ wrap={
  'nitrogen':q,
  'reqproc':lambda s:'"io" import '+q(s)+' io.put',
  'stringlang':q,
- 'stult':lambda s:'STD.IO.OUTPUT.WRITE('+q(s)+')',
+ 'stult':lambda s:'STD.IO.OUTPUT.WRITE('+q(s,ensure_ascii=False)+')',
 }
 rows=[
  ('animal','Animal','animal-lang/animal',('roar 40 meow 2','42\n'),('roar "Hi"','Hi\n')),

@@ -27,7 +27,7 @@ wrap={
  'rune':rune_with_lines,
  'rego':lambda s:'concat("",[`'+s+'`])',
  'hcl':lambda s:'true ? '+q(s)+' : ""',
- 'dhall':lambda s:'let x = '+q(s)+' in x\n',
+ 'dhall':lambda s:'let x = '+q(s).replace('${',chr(92)+'${')+' in x\n',
  'uiua':lambda s:'""\njoin : '+q(s),
  'evalexpr':lambda s:q(s)+' + ""',
  'pascal':pascal,

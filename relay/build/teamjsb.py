@@ -8,7 +8,10 @@ def bamboo(s):
  assert '"' not in s and s.endswith(chr(10))
  return ''.join('say "'+line+'"'+chr(10) for line in s.splitlines())
 def inkle(s):
- return '{'+''.join(('\\'+c if c in '{}#' else c) for c in q(lf(s)))+'}\n'
+ t=''.join(('\\'+c if c in '{}#|' else c) for c in q(lf(s)))
+ for a,b in (('->','-\\>'),('<-','<\\-'),('<>','<\\>'),('//','/\\/'),('/*','/\\*')):
+  t=t.replace(a,b)
+ return '{'+t+'}\n'
 def lsl(s):
  # llSay caps a chat message at 1024 UTF-8 bytes. JSON-escape the input,
  # then split inside the actual LSL program instead of rescanning all bytes.

@@ -19,7 +19,7 @@ wrap={
  'kodi':lambda s:'print('+q(s)+')\n',
  'cuneicode':lambda s:'inscribe '+q(s)+'\n',
  'breeze':lambda s:'show '+fmt(s)+'\n',
- 'prism':lambda s:'const x = '+q(s)+'; x\n',
+ 'prism':lambda s:'const x = '+q(s).replace('${','\\${')+'; x\n',
  'sharif':lambda s:'SHOW '+q(s)+'\n',
 }
 rows=[

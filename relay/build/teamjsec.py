@@ -3,7 +3,21 @@ from pathlib import Path
 def scopescript(s):
  assert s.endswith(' \n') and '\r' not in s and '\n' not in s[:-2]
  pieces=[('"'+t+'"' if t=="'" else "'"+t+"'") for t in re.split("(')",s[:-2]) if t]
- return "print("+"+".join(pieces)+");\n"
+ stmts=[]
+ vid=0
+ cur=pieces
+ while len(cur)>25:
+  nxt=[]
+  for i in range(0,len(cur),25):
+   chunk=cur[i:i+25]
+   if len(chunk)==1:nxt.append(chunk[0])
+   else:
+    vname=f'_v{vid}'
+    vid+=1
+    stmts.append(f'{vname}='+'+'.join(chunk)+';')
+    nxt.append(vname)
+  cur=nxt
+ return ''.join(stmts)+"print("+"+".join(cur)+");\n"
 wrap={'scopescript':scopescript}
 rows=[('scopescript','ScopeScript','scopescript',('print(6*7);','42 \n'),('foo = () => { message = "Hello"; return message; }; print(foo());','Hello \n'),'print("bad;')]
 labels={n:[label,pkg+' / QuickJS'] for n,label,pkg,*_ in rows}

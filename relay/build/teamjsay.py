@@ -1,8 +1,8 @@
 from functools import lru_cache
 from teamjsw import packed,lit
 D='__INSERT_TABLE__'
-width=22
-def word(i):return f'{i%(1<<width):022b}'[::-1]
+width=24
+def word(i):return f'{i%(1<<width):0{width}b}'[::-1]
 def program(ops,sp):
  prefix=''.join('1'+b for b in bin(width-3)[3:][::-1])+'0'
  return prefix.ljust(width,'0')+''.join(map(word,[2,4,sp]+ops))

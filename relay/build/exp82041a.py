@@ -452,7 +452,7 @@ SPECS = {
         'misnomer',
         'Statically typed imperative language with main(), pass-by-value calls, and print/cast / CPython WASI',
         'https://github.com/pawelmuller/misnomer',
-        ['-B', '/tools/exp82041a.py', 'misnomer82041', '--max_string_length', '4194304'],
+        ['-B', '/tools/exp82041a.py', 'misnomer82041', '--max_string_length', '67108864'],
         [
             (_MISNOMER_CAST_LOOP, 'val=41\n'),
             (_MISNOMER_IF_WHILE, 'sum=37\n'),

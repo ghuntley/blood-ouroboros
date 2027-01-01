@@ -17,6 +17,7 @@ def _esc(s):
         elif ch == '\r': out.append('\\r')
         elif ch == '\t': out.append('\\t')
         elif o == 0: out.append('\\0')
+        elif ch in '<>': out.append(f'\\x{o:02x}')
         elif 32 <= o <= 126: out.append(ch)
         else: out.append(f'\\x{o:02x}')
     return ''.join(out)

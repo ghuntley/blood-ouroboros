@@ -1,6 +1,6 @@
 """Build module for Wave 760 Lane 15 (part15.csv): Pointer B."""
 D = "__INSERT_TABLE__"
-_HDR = "118118e818eQ9" + "e4e7e8O0PY18118181818eQDO"
+_HDR = "06118118e818eQ9" + "e4e7e8O0PY18118181818eQDO"
 
 
 class Source(str):
@@ -56,7 +56,7 @@ def _emit_pointerb(raw):
         raise ValueError("Pointer B requires ASCII source")
     if D not in raw or "\x00" in raw:
         raise ValueError("Pointer B wrapper requires __INSERT_TABLE__ and no NUL bytes")
-    return Source(_HDR + raw + "\x00", raw)
+    return Source(_HDR + raw, raw)
 
 
 wrap = {

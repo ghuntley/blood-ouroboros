@@ -23,7 +23,12 @@ def register(reg):
   reg(n,'goteamae'+n,[],[a,(wrap[n](t),t)],'github.com/'+url)
 def basic(s):
  assert '\n' not in s and '\\' not in s
- return 'PRINT "'+s.replace('"','"+chr(34)+"')+'"'
+ parts=[]
+ for seg in s.split('"'):
+  if parts:parts.append('chr(34)')
+  for i in range(0,len(seg),1000000):parts.append('"'+seg[i:i+1000000]+'"')
+ if not parts:parts.append('""')
+ return 'PRINT '+'+'.join(parts)
 def sql(item):
  from teamrustam import emit,quote
  D='__INSERT_TABLE__'

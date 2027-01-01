@@ -11,8 +11,8 @@ var a [2]string
 for j:=0;j<2;j++{b:=[]byte{};for i<len(d)&&d[i]!='X'{x:=0;for t:=0;t<2;t++{c:=int(d[i])-48;if c>9{c-=39};x=x*16+c;i++};b=append(b,byte(x))};i++
 s:=[]byte{};for k:=0;k<len(b);k++{if b[k]>0{s=append(s,b[k])}else{n:=int(b[k+1])*256+int(b[k+2]);p:=len(s)-int(b[k+3])*256-int(b[k+4]);s=append(s,s[p:p+n]...);k+=4}};a[j]=string(s)}
 s:=a[0]+d+a[1]
-var cache [256]string
+var cache [128]string
 b:=make([]byte,0,16384)
-for k:=0;k<len(s);k++{x:=int(s[k]);if cache[x]==""{out="";emit(x);op(6,27);cache[x]=out};b=append(b,cache[x]...);if len(b)>8192{print(string(b));b=b[:0]}}
+for k:=0;k<len(s);k++{x:=int(s[k]);if x>=128{if x<224{x=((x&31)<<6)+(int(s[k+1])&63);k++}else if x<240{x=((x&15)<<12)+((int(s[k+1])&63)<<6)+(int(s[k+2])&63);k+=2}else{x=((x&7)<<18)+((int(s[k+1])&63)<<12)+((int(s[k+2])&63)<<6)+(int(s[k+3])&63);k+=3}};if x<128{if cache[x]==""{out="";emit(x);op(6,27);cache[x]=out};b=append(b,cache[x]...)}else{out="";emit(x);op(6,27);b=append(b,out...)};if len(b)>8192{print(string(b));b=b[:0]}}
 print(string(b))
 print(string(rune(44032+588*18)))}

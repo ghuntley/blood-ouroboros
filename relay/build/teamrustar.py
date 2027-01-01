@@ -8,9 +8,9 @@ def emit(c):
  return double.join(seed if b=='1' else '' for b in f'{ord(c):07b}')+reset
 def wat(item):
  data=''.join(c if ' '<=c<='~' and c not in [chr(34),chr(39),chr(92),chr(96)] else chr(92)+'%02x'%ord(c) for c in item.target)
- code='''(module
+ code=f'''(module
 (import "wasi_snapshot_preview1" "fd_write" (func $out (param i32 i32 i32 i32)(result i32)))
-(memory (export "memory") 64)
+(memory (export "memory") {max(512, (65536 + len(item.target) + 1 + 65535) // 65536)})
 (data (i32.const 32) "'''+seed+double+reset+'''")
 (data (i32.const 65536) "'''+data+'''")
 (global $q (mut i32) (i32.const 1024))

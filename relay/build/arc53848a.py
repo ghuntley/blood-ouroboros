@@ -26,7 +26,7 @@ def pro(s):
   changes=[]
   for h,(word,count) in zip('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',freq.most_common()):
    if count*(len(word)-1)<len(word)+35:break
-   if h in (a[:9]+b[-1:]):continue
+   if h in text:continue
    text=text.replace(word,h)
    changes.append(f"$T = CHANGE($T,'{h}','{word}')")
   before=f"SUBSTR($T,1,{len(a)})"

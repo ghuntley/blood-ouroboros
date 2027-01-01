@@ -539,7 +539,7 @@ BARRIERS = {
     "notlang82053": make_sj('using Print from "~/os";\nvar s = "{a}" + "{D}" + "{b}";', 's = s.Replace("{k}", "{v}");', 'Print(s, end = "");'),
     "raidenscript82020": make_sj('s = "{a}" + "{D}" + "{b}"', 's = s.split("{k}").join("{v}")', 'print(s)', strip_nl=True),
     "jo84047": make_sj('let s = "{a}" + "{D}" + "{b}";', 's = s.replace("{k}", "{v}", -1);', 'print(s);', strip_nl=True),
-    "blueshell85034": make_sj("s := '{a}' + '{D}' + '{b}'", "s := s.replace('{k}', '{v}')", "print s", esc=esc_re_sq, esc_k=esc_sq, strip_nl=True),
+    "blueshell85034": make_sj("s := '{a}' + '{D}' + '{b}'", "s := s.replace('{k}', '{v}')", "print s", esc=esc_re_sq, esc_k=lambda s: esc_sq(re.escape(s)), strip_nl=True),
     "katulang87031": make_sj('import "std/strings"\nvar s = "{a}" + "{D}" + "{b}"', 's = strings.replace(s, "{k}", "{v}")', 'print(s)', strip_nl=True),
     "jasu89019": make_sj('var s = "{a}" + "{D}" + "{b}";', 's = s.replace("{k}", "{v}");', 'write(s);', strip_nl=True),
     "anakin89030": make_sj('s = "{a}" + "{D}" + "{b}"', 's = replace(s, "{k}", "{v}")', 'say s', strip_nl=True),
@@ -554,7 +554,16 @@ BARRIERS = {
     "lucode82031": make_sj('s = "{a}" + "{D}" + "{b}"', 's = replace "{k}" with "{v}" in s', 'print s', strip_nl=True),
     "lamindz83061": make_sj('let s = "{a}" + "{D}" + "{b}"', 'let s = s.replace("{k}", "{v}")', 'say s', strip_nl=True),
     "maroon84014": make_sj('s = "{a}{D}{b}"', 's = Replace[s]["{k}"]["{v}"]', 'PutStr[s]'),
-    "eleet84023": make_sj('s = "{a}" + "{D}" + "{b}"', 's = s.replace(r"{k}"g, "{v}")', 'println(s)', esc=esc_re_dq, esc_k=esc_dq, strip_nl=True),
+    "eleet84023": (lambda fn: (setattr(fn, "strip_nl", True), fn)[1])(lambda raw: (lambda p, body, toks: (
+        (lambda ops, a, b:
+            's = "' + a.replace("%", "\\%") + '" + "' + D + '" + "' + b.replace("%", "\\%") + '"\n' +
+            "".join(
+                's = s.replace(r"' + re.escape(k).replace('"', '\\"').replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t") + '"g, "' + esc_re_dq(v).replace("%", "\\%") + '")\n'
+                for k, v in ops
+            ) +
+            'println(s)\n'
+        )(chained_ops(p, toks), *body.split(D))
+    ))(*encode_collapse(_strip_lf(raw)))),
     "nihil82037": make_sj('s = "{a}" + "{D}" + "{b}";', 's = s.split("{k}").join("{v}");', '>> s;'),
     "adib82034": make_sj('var s = "{a}" + "{D}" + "{b}"', 's = join(split(s, "{k}"), "{v}")', 'print(s)', strip_nl=True),
     "setsuna84057": make_sj('let s = "{a}" + "{D}" + "{b}"', 'let s = join(split(s, "{k}"), "{v}")', 'print(s)', strip_nl=True),
@@ -583,7 +592,7 @@ BARRIERS = {
     "jslt65028": lambda raw: (lambda p, body, toks: (
         (lambda ops, a, b:
             "".join(f'replace(' for _ in ops) + f'"{a}" + "{D}" + "{b}"' +
-            "".join(f', "{esc_dq(k)}", "{esc_re_dq(v)}")' for k, v in ops) + "\n"
+            "".join(f', "{esc_dq(re.escape(k))}", "{esc_re_dq(v)}")' for k, v in ops) + "\n"
         )(chained_ops(p, toks), *body.split(D))
     ))(*encode_collapse(raw)),
     "fitz79004": make_sj('fn main() -> Int {\n    let s = "{a}" + "{D}" + "{b}"', '    s = s.split("{k}").join("{v}")', '    print(s)\n    return 0\n}', strip_nl=False),
@@ -724,7 +733,7 @@ BARRIERS = {
     "pex82016": lambda raw: (lambda p, body, toks: (
         (lambda ops, a, b:
             f'let s (+ (+ "{a}" "{D}") "{b}");\n' +
-            "".join(f'let s (replace s /{k}/g "{esc_re_dq(v)}");\n' for k, v in ops) +
+            "".join(f'let s (replace s /{re.escape(k).replace("/", "\\/")}/g "{esc_re_dq(v)}");\n' for k, v in ops) +
             "s\n"
         )(chained_ops(p, toks), *body.split(D))
     ))(*encode_collapse(raw, p_choices="~@#%=,:;")),
